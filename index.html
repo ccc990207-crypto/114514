@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>螢礦星</title>
-<meta name="claude:search" content="螢礦星是一款原創 2D 挖礦建造沙盒遊戲。操控圓滾滾的探測機器人挖掘地下、合成道具、擊退孢子，收集藍晶點亮信標。支援觸控與鍵盤。">
+<meta name="claude:search" content="螢礦星是一款原創 2D 挖礦建造沙盒遊戲。操控圓滾滾的探測機器人挖掘地下、合成道具、擊退孢子，收集藍晶點亮信標。多人模式有大家共用、會保存的世界。支援觸控與鍵盤。">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 html,body{height:100%;margin:0;background:#1b1436;color:#f3ecff;font:14px system-ui,sans-serif;overflow:hidden}
@@ -106,6 +106,54 @@ html.rot .ghost{transform:rotate(90deg);margin:-18px 0 0 8px}
 <div id="nm"></div>
 <div class="row" id="bar"></div>
 <div class="row" id="move"><button data-k="a" aria-label="向左">◀</button><button data-k="d" aria-label="向右">▶</button><button data-k="s" aria-label="往下挖">▼ 挖</button><button data-k="w" aria-label="跳">⤒ 跳</button><button data-k="j">攻擊</button></div>
+<script>
+// ===== GitHub 版的雲端：把你的 Firebase Realtime Database 網址貼在引號裡 =====
+const FIREBASE_URL='';
+(()=>{
+const root=(window.YK_URL||FIREBASE_URL).trim().replace(/\/+$/,'');
+if(!root){window.claude={use:async()=>null};return}
+const url=p=>root+'/yk/'+p+'.json';
+const fail=code=>Object.assign(new Error(code),{code});
+async function req(method,p,body,keepalive){let r;try{r=await fetch(url(p),{method,keepalive,body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw fail('unavailable')}
+ if(!r.ok)throw fail(r.status==401||r.status==403?'not_granted':r.status>=500?'unavailable':'quota_exceeded');return r.json()}
+// 即時串流：維持一份和雲端一樣的資料
+function stream(p,fn,err){let tree=null;const es=new EventSource(url(p));
+ const on=patch=>e=>{const {path,data}=JSON.parse(e.data),keys=path.split('/').filter(Boolean);
+  const set=(ks,v)=>{if(!ks.length){tree=v;return}tree=tree||{};let o=tree;for(const k of ks.slice(0,-1))o=o[k]||(o[k]={});const l=ks[ks.length-1];if(v===null)delete o[l];else o[l]=v};
+  if(patch)for(const k in data)set([...keys,...k.split('/')],data[k]);else set(keys,data);fn(tree||{})};
+ es.addEventListener('put',on(false));es.addEventListener('patch',on(true));
+ es.addEventListener('cancel',()=>{es.close();err&&err(fail('not_granted'))});
+ es.onerror=()=>{if(es.readyState==2)err&&err(fail('unavailable'))};
+ return()=>es.close()}
+const snap=(id,v)=>({id,exists:v!=null,data:()=>v,metadata:{fromCache:false}});
+const list=t=>({docs:Object.entries(t||{}).filter(([,v])=>v&&v._d).map(([k,v])=>snap(k,v._d)),metadata:{fromCache:false}});
+const db={
+ doc:p=>({get:async()=>snap(p.split('/').pop(),await req('GET',p+'/_d')),
+  set:d=>req('PUT',p+'/_d',d),
+  update:async d=>{for(const k in d)await req('PATCH',p+'/_d/'+k,d[k])},
+  delete:()=>req('DELETE',p+'/_d')}),
+ collection:p=>({get:async()=>list(await req('GET',p)),onSnapshot:(fn,err)=>stream(p,t=>fn(list(t)),err)})};
+let uid;try{uid=localStorage.getItem('uid')}catch(e){}
+if(!uid){uid='u'+Math.random().toString(36).slice(2,12);try{localStorage.setItem('uid',uid)}catch(e){}}
+const user={id:async()=>uid,can:async()=>true,isOwner:async()=>false};
+// 房間：看得到同時在線的人
+function makeRoom(name){const me='p'+Math.random().toString(36).slice(2,12),path='rooms/'+name,others=new Map();
+ let data=null,last='',at=0,busy=false,n=0,open=true;
+ const send=()=>{if(!open||busy||!data)return;const s=JSON.stringify(data),now=Date.now();if(now-at<200||(s==last&&now-at<3000))return;busy=true;last=s;at=now;
+  req('PUT',path+'/'+me,{s,n:++n,at:{'.sv':'timestamp'}}).catch(()=>{}).finally(()=>busy=false)};
+ const off=stream(path,t=>{const mine=t[me]&&t[me].at;for(const [k,v] of Object.entries(t)){if(k==me||!v)continue;
+   if(mine&&mine-v.at>60000){req('DELETE',path+'/'+k).catch(()=>{});continue}
+   const o=others.get(k);if(!o||o.n!==v.n)try{others.set(k,{n:v.n,seen:Date.now(),presence:JSON.parse(v.s)})}catch(e){}}
+  for(const k of others.keys())if(!t[k])others.delete(k)});
+ const beat=setInterval(send,1000),bye=()=>{req('DELETE',path+'/'+me,undefined,true).catch(()=>{})};
+ addEventListener('pagehide',bye);
+ return{presence:async d=>{data=d;send()},
+  peers:()=>[{peer:me,sameTab:true,presence:data||{}},...[...others].filter(([,o])=>Date.now()-o.seen<8000).map(([peer,o])=>({peer,sameTab:false,presence:o.presence}))],
+  leave:async()=>{open=false;clearInterval(beat);off();removeEventListener('pagehide',bye);bye()}}}
+let lobby;
+window.claude={use:async k=>k=='db'?db:k=='user'?user:k=='room'?(lobby||(lobby=Object.assign(makeRoom('lobby'),{join:async s=>makeRoom(s)}))):null};
+})();
+</script>
 <script>
 const SKINS=[['#ff9f5a','#ffc48f','#c96a30'],['#5ab4ff','#a8d8ff','#2f78c4'],['#6fdc7a','#b4f2ba','#38a04a'],['#ff6fa8','#ffb0cf','#b83f75'],['#c58cff','#e2c6ff','#8650c4'],['#ffe066','#fff3b0','#c2a12a']];
 let skin=0;const paint0=()=>document.documentElement.style.setProperty('--bot',SKINS[skin][0]);try{skin=+localStorage.getItem('skin')||0}catch(e){}if(!SKINS[skin])skin=0;let SK=SKINS[skin];paint0();
@@ -712,7 +760,7 @@ function drawFoe(e){if(BOSS[e.k])return drawBoss(e);const K=KIND[e.k],X=e.x|0,Y=
  else{for(let k=-1;k<=1;k++)q('#1b1436',k*8-2,5,4,step&&k?2:3);q('#4a4468',-13,-4,26,10);q('#8a83b0',-10,-8,20,8);q('#b9b2dc',-7,-7,6,2);q('#2c2746',-1,-8,2,12);q('#4a4468',e.f*13-5,-3,10,9);q('#ffd166',e.f*15-2,-1,4,3)}
  if(e.hp<K.hp){x.fillStyle='#000a';x.fillRect(X-12,Y-K.h-11,24,5);x.fillStyle='#ff5a6a';x.fillRect(X-11,Y-K.h-10,22*e.hp/K.hp,3)}}
 function draw(){
- const col=Math.max(0,Math.min(W-1,p.x/S|0)),dp=Math.max(0,(p.y/S|0)-top_[col]),txt=BN[col/160|0]+' '+(col-W/2)+'格 深'+dp+'　🪙'+coins+'　種子 '+wseed+(room?'　👥'+room.peers().length:'');if($('loc').textContent!=txt)$('loc').textContent=txt;
+ const col=Math.max(0,Math.min(W-1,p.x/S|0)),dp=Math.max(0,(p.y/S|0)-top_[col]),txt=BN[col/160|0]+' '+(col-W/2)+'格 深'+dp+'　🪙'+coins+'　種子 '+wseed;if($('loc').textContent!=txt)$('loc').textContent=txt;
  const w=c.clientWidth,h=c.clientHeight;if(c.width!=w||c.height!=h){c.width=w;c.height=h}
  cam.x=Math.max(0,Math.min(W*S-w,p.x-w/2));cam.y=p.y-h/2;
  const phase=t%5400,dark=Math.max(0,Math.min(1,phase>3000?Math.min((phase-3000)/300,(5400-phase)/300):0));
@@ -772,46 +820,113 @@ addEventListener('pointerup',()=>{const d=document.documentElement;if(!document.
 let started=0,wseed='',room=null,seen={},snap=null,edits=new Map(),tick=0;
 const code=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
 const DGX=DG.map(d=>d.x);
-function start(sd,id){if(started)return;DG.forEach((d,n)=>d.x=DGX[n]);t=0;wseed=sd||String(Math.random()*1e8|0);let a=code(wseed);const R=Math.random;
+function build(sd){DG.forEach((d,n)=>d.x=DGX[n]);t=0;wseed=sd;let a=code(wseed);const R=Math.random;
  Math.random=()=>{a=a+0x6D2B79F5|0;let v=Math.imul(a^a>>>15,1|a);v=v+Math.imul(v^v>>>7,61|v)^v;return((v^v>>>14)>>>0)/4294967296};
  try{gen()}finally{Math.random=R}
- base=map.map(r=>r.slice());snap=map.map(r=>r.slice());wid=id||wseed;const old=get0('w:'+wid,null);if(old)load(old);$('menu').hidden=true;started=1;save();ui()}
+ base=map.map(r=>r.slice())}
+function start(sd,id){if(started)return;shared=null;build(sd||String(Math.random()*1e8|0));snap=map.map(r=>r.slice());wid=id||wseed;const old=get0('w:'+wid,null);if(old)load(old);$('menu').hidden=true;started=1;save();ui()}
 const get0=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let base=null,wid='';
 const list=()=>{const w=get0('worlds',[]);try{for(const k of Object.keys(localStorage))if(k.startsWith('w:')&&!w.some(o=>o.id===k.slice(2)))w.push({id:k.slice(2),name:k.slice(2),seed:k.slice(2),time:0})}catch(e){}put('worlds',w);return w};
-function save(){if(!started)return;const d=[];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(map[j][i]!==base[j][i])d.push([j*W+i,map[j][i]]);
- const ok=put('w:'+wid,{d,v:{bag,slots,eq,sel,hp,mhp,food,coins,mp,spell,known,drill,won,fur,crops,loot,taken,home,beat,t,items},p:[p.x,p.y],dg:DG.map(q=>[q.bought,q.opened,q.done,q.seen,q.clear])});if(ok){const w=list(),o=w.find(o=>o.id===wid);if(o){o.time=Date.now();put('worlds',w)}}return ok}
+const personal=()=>({v:{bag,slots,eq,sel,hp,mhp,food,coins,mp,spell,known,drill,won,fur,crops,loot,taken,home,beat,t,items},p:[p.x,p.y],dg:DG.map(q=>[q.bought,q.opened,q.done,q.seen,q.clear])});
+function save(){if(!started)return;if(shared)return saveShared();const d=[];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(map[j][i]!==base[j][i])d.push([j*W+i,map[j][i]]);
+ const ok=put('w:'+wid,{d,...personal()});if(ok){const w=list(),o=w.find(o=>o.id===wid);if(o){o.time=Date.now();put('worlds',w)}}return ok}
 function load(o){for(const [k,v] of o.d)map[k/W|0][k%W]=v;
  ({bag,slots,eq,sel,hp,mhp,food,coins,mp,spell,known,drill,won,fur,crops,loot,taken,home,beat,t,items}=o.v);p.x=o.p[0];p.y=o.p[1];
  o.dg.forEach(([b,op,dn,sn,cl],n)=>Object.assign(DG[n],{bought:b,opened:op,done:dn,seen:sn,clear:cl,on:0}))}
-setInterval(save,5000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+setInterval(save,5000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(shared){collect();flush();cloudSave()}}});
 // 物品名稱：平常顯示手上的，背包裡顯示剛點到的
 let tip='',tipAt=0;
 $('inv').addEventListener('pointerdown',e=>{const b=e.target.closest('.s');if(b&&b.title){tip=b.title;tipAt=Date.now()}},true);
 function label(){const s=!started?'':$('inv').hidden?(sel?NAME[sel]||'':'鑽頭'):Date.now()-tipAt<2500?tip:'',e=$('nm');if(e.textContent!=s)e.textContent=s}
 // 離開：先存檔再回主選單
-$('quit').onclick=()=>{save();started=0;if(room){room.leave().catch(()=>{});room=null}seen={};edits=new Map();keys={};ptr=null;$('inv').hidden=true;home0();$('menu').hidden=false;hello()};
+$('quit').onclick=()=>{save();if(shared)closeShared();started=0;if(room){room.leave().catch(()=>{});room=null}seen={};edits=new Map();keys={};ptr=null;$('inv').hidden=true;home0();$('menu').hidden=false;hello()};
 
 // 好友：暱稱＋好友碼；大廳 presence 顯示誰在線、在哪個種子
 let lobby=null,me=get0('me',null)||{c:Math.random().toString(36).slice(2,8),n:'玩家'},pals=get0('pals',[]);put('me',me);
-const hello=()=>lobby&&lobby.presence({c:me.c,n:me.n,w:room?wseed:''}).catch(()=>{});
+const hello=()=>lobby&&lobby.presence({c:me.c,n:me.n,w:shared?shared.id:''}).catch(()=>{});
 const lb=(async()=>{try{lobby=window.claude&&await window.claude.use('room');if(lobby){hello();setInterval(hello,3000)}}catch(e){lobby=null}return lobby})();
-async function join(sd,b,id){b.disabled=true;b.textContent='連線中…';try{if(!await lb)throw 0;room=await lobby.join('s-'+code(sd));start(sd,id);hello()}catch(e){b.disabled=false;b.textContent='無法連線（要用分享連結並登入）'}}
+// ===== 多人共用世界：方塊改動存在雲端，房主不在也能玩 =====
+let shared=null,opening=0;
+const dbp=(async()=>{try{return window.claude?await window.claude.use('db'):null}catch(e){return null}})();
+const userp=(async()=>{try{const u=window.claude&&await window.claude.use('user');if(!u)return{id:null,write:null,owner:false};return{id:await u.id(),write:await u.can('data.write'),owner:await u.isOwner()}}catch(e){return{id:null,write:null,owner:false}}})();
+const CW=32,CN=Math.ceil(W/CW),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const retry=async fn=>{for(let n=0;;n++){try{return await fn()}catch(e){if(n>=4||!['unavailable','resource_exhausted'].includes(e&&e.code))throw e;await wait(600*(n+1))}}};
+const chunkRef=(S,n)=>S.db.doc('worlds/'+S.id+'/chunks/'+n);
+// 別人改的方塊套到地圖上
+function applyCell(k,v){const i=k%W,j=k/W|0;map[j][i]=snap[j][i]=v;if((v==66||v==68)&&!crops[i+','+j])crops[i+','+j]=t+1800}
+function applyDocs(S,docs){for(const d of docs){const b=(d.data()||{}).b||{};for(const key in b){const k=+key,v=b[key];
+  if(!Number.isInteger(k)||!Number.isInteger(v)||k<0||k>=W*H||v<0||v>81||S.seen.get(k)===v||S.pend.has(k)||S.flying.has(k))continue;
+  S.seen.set(k,v);applyCell(k,v)}}}
+// 找出自己改過的方塊
+function collect(){const S=shared;if(!S)return;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(map[j][i]!==snap[j][i]){const k=j*W+i,v=map[j][i];snap[j][i]=v;S.seen.set(k,v);S.pend.set(k,v);S.recent.delete(k);S.recent.set(k,[v,Date.now()])}}
+async function flush(S=shared){if(!S||S.busy||S.readonly||!S.pend.size)return;S.busy=true;
+ const groups={};for(const [k,v] of S.pend){(groups[(k%W)/CW|0]||(groups[(k%W)/CW|0]={}))[k]=v;S.flying.set(k,v)}S.pend.clear();
+ for(const n in groups){const b=groups[n];
+  try{try{await retry(()=>chunkRef(S,n).update({b}))}catch(e){if(e.code!='invalid_argument'||(await chunkRef(S,n).get()).exists)throw e;await chunkRef(S,n).set({b})}}
+  catch(e){if(e.code=='invalid_argument'||e.code=='not_granted'){S.readonly=true;say('你只能觀看，蓋的東西不會保存。請房主檢查資料庫規則')}
+   else{for(const k in b)if(!S.pend.has(+k))S.pend.set(+k,b[k]);say(e.code=='quota_exceeded'?'雲端空間滿了，請房主刪掉舊世界':'雲端存檔失敗，稍後再試')}}
+  for(const k in b)S.flying.delete(+k)}
+ S.busy=false}
+// 個人資料（背包、位置）：這台裝置一份，雲端私人區一份
+const myKey=S=>'m:'+S.id+':'+(S.uid||'');
+function saveShared(){const o={at:Date.now(),s:JSON.stringify(personal())};shared.mine=o;return put(myKey(shared),o)}
+function cloudSave(S=shared){if(!S||!S.uid||S.readonly||!S.mine||S.mine.s===S.sent||S.saving)return;S.saving=true;const o=S.mine;
+ S.db.doc('data/users/'+S.uid+'/'+S.id).set(o).then(()=>S.sent=o.s,()=>{}).finally(()=>S.saving=false)}
+function closeShared(){const S=shared;collect();cloudSave(S);clearInterval(S.timer);clearInterval(S.cloud);const done=async()=>{for(let n=0;n<20&&(S.busy||S.pend.size)&&!S.readonly;n++){await flush(S);await wait(300)}S.off()};shared=null;done()}
+async function enterShared(q,b){if(started||opening)return;opening=1;const label=b.textContent;b.disabled=true;b.textContent='讀取世界中…';let off=null;
+ try{const db=await dbp,u=await userp;if(!db)throw 0;
+  build(q.seed);snap=map.map(r=>r.slice());
+  const S={db,id:q.id,name:q.name,uid:u.id,readonly:u.write===false,seen:new Map(),pend:new Map(),flying:new Map(),recent:new Map(),busy:false};
+  await new Promise((ok,no)=>{const to=setTimeout(()=>no(0),12000);off=db.collection('worlds/'+q.id+'/chunks').onSnapshot(s=>{applyDocs(S,s.docs);if(!s.metadata.fromCache){clearTimeout(to);ok()}},e=>{clearTimeout(to);no(e);if(shared===S)say('和雲端斷線了，請離開後重新進入')})});
+  S.off=off;
+  let mine=get0(myKey(S),null);
+  if(S.uid)try{const d=await db.doc('data/users/'+S.uid+'/'+S.id).get();if(d.exists&&(!mine||d.data().at>mine.at))mine=d.data()}catch(e){}
+  // 讀個人資料期間，別人可能又蓋了東西，所以個人資料只還原背包和位置
+  if(mine)try{const o=JSON.parse(mine.s),c=o.v.crops;load({d:[],...o});Object.assign(crops,c)}catch(e){}
+  for(const [k,v] of S.seen)if(v==66||v==68){const key=k%W+','+(k/W|0);if(!crops[key])crops[key]=t+1800}
+  // 原本站的地方如果被別人蓋住，就往上移
+  for(let n=0;n<H&&p.y>26&&hit(p.x,p.y);n++)p.y-=26;
+  shared=S;wid=q.id;$('menu').hidden=true;started=1;opening=0;
+  S.timer=setInterval(()=>{collect();flush(S)},1000);S.cloud=setInterval(()=>{if(shared===S){saveShared();cloudSave(S)}},20000);
+  ui();say(S.readonly?'你只能觀看，蓋的東西不會保存。請房主檢查資料庫規則':'');
+  const r=await lb;if(r&&shared===S)try{const rm=await r.join('w-'+code(q.id));if(shared===S){room=rm;seen={};hello()}else rm.leave().catch(()=>{})}catch(e){}
+ }catch(e){opening=0;if(off&&!started)off();b.disabled=false;b.textContent=label;b.textContent='讀取失敗，點一下再試'}}
+async function sharedWorlds(pick){const m=page('多人世界'),info=document.createElement('div');info.className='wl';m.append(info);info.textContent='讀取中…';
+ const r1=row(m),r2=row(m),go=btn(r1,'進入世界',()=>{}),mk=btn(r1,'建立新的世界',createShared),del=btn(r2,'刪除',()=>{});btn(r2,'重新整理',()=>sharedWorlds(pick));btn(r2,'返回',home0);go.disabled=mk.disabled=del.disabled=true;
+ const db=await dbp,u=await userp;if(!info.isConnected)return;
+ if(!db){info.textContent='還沒設定雲端：請在 index.html 的 FIREBASE_URL 填上資料庫網址';return}
+ let docs;try{docs=(await retry(()=>db.collection('worlds').get())).docs}catch(e){info.textContent='讀不到世界清單，按「重新整理」再試';return}
+ if(!info.isConnected)return;
+ const w=docs.map(d=>({...d.data(),id:d.id})).filter(q=>typeof q.seed=='string').sort((a,b)=>(b.at||0)-(a.at||0)),o=w.find(q=>q.id===pick)||w[0];
+ info.textContent='';if(!w.length)info.textContent='還沒有多人世界';
+ for(const q of w){const b=btn(info,'',()=>sharedWorlds(q.id)),n=document.createElement('b'),d=document.createElement('small');n.textContent=String(q.name||'世界').slice(0,20);d.textContent='房主 '+String(q.by||'玩家').slice(0,12)+'　種子 '+q.seed.slice(0,20);b.append(n,d);if(q===o)b.className='sel'}
+ if(u.write===false){const n=document.createElement('div');n.textContent='你目前只能觀看：請房主檢查資料庫規則';m.prepend(n)}
+ mk.disabled=u.write===false;go.disabled=!o;go.onclick=()=>enterShared(o,go);
+ del.disabled=!o||!(u.owner||(u.id&&o.uid===u.id));let sure=0;
+ del.onclick=async()=>{if(!sure++){del.textContent='再按一次刪除';return}del.disabled=go.disabled=true;
+  try{await retry(()=>db.doc('worlds/'+o.id).delete());for(let n=0;n<CN;n++)await retry(()=>db.doc('worlds/'+o.id+'/chunks/'+n).delete())}catch(e){}sharedWorlds()}}
+function createShared(){const m=page('建立多人世界'),n=seedBox(m,'世界名稱'),i=seedBox(m,'種子碼（空白＝隨機）');
+ const b=btn(m,'建立',async()=>{b.disabled=true;const db=await dbp,u=await userp;const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q={name:n.value.trim()||me.n+'的世界',seed:i.value.trim()||String(Math.random()*1e8|0),by:me.n,uid:u.id||'',at:Date.now()};
+  try{if(!db)throw 0;for(let c=0;c<CN;c++){b.textContent='建立中 '+(c+1)+'/'+CN;await retry(()=>db.doc('worlds/'+id+'/chunks/'+c).set({b:{}}))}
+   await retry(()=>db.doc('worlds/'+id).set(q));if(b.isConnected)sharedWorlds(id)}
+  catch(e){b.disabled=false;b.textContent='建立失敗（檢查網址和資料庫規則）'}});
+ btn(m,'取消',()=>sharedWorlds())}
 function friends(){const m=sub(),add=(txt)=>{const d=document.createElement('div');d.textContent=txt;m.append(d);return d};
  $('menu').classList.add('page');add('我的好友碼：'+me.c);const n=seedBox(m,'我的暱稱');n.value=me.n;n.onchange=()=>{me.n=n.value.trim()||'玩家';put('me',me);hello()};
  const i=seedBox(m,'輸入朋友的好友碼');btn(m,'加好友',()=>{const c=i.value.trim().toLowerCase();if(c.length==6&&c!=me.c&&!pals.some(f=>f.c==c)){pals.push({c,n:c});put('pals',pals);friends()}else{i.value='';i.placeholder='好友碼不對或已加過'}});
  for(const f of pals){const q=lobby&&lobby.peers().find(q=>!q.sameTab&&q.presence.c===f.c),o=q&&q.presence;if(o&&o.n){f.n=String(o.n).slice(0,12);put('pals',pals)}
-  const w=o&&typeof o.w=='string'?o.w.slice(0,20):'';const b=btn(m,f.n+(w?'｜加入 '+w:o?'｜在線':'｜離線'),()=>{if(w)join(w,b)})}
+  const w=o&&typeof o.w=='string'&&/^s[a-z0-9]{6,30}$/.test(o.w)?o.w:'';const b=btn(m,f.n+(w?'｜加入他的世界':o?'｜在線':'｜離線'),async()=>{const db=await dbp;if(!w||!db)return;try{const d=await db.doc('worlds/'+w).get();if(d.exists)enterShared({...d.data(),id:w},b)}catch(e){b.textContent='讀不到那個世界'}})}
  btn(m,'重新整理',friends);btn(m,'返回',settings)}
 function page(title){const m=sub(),h=document.createElement('h2');$('menu').classList.add('page');h.textContent=title;m.append(h);return m}
 function settings(){const m=page('設定');btn(m,'好友',friends);btn(m,'返回',home0)}
 $('pal').onclick=settings;
 // 聯機：同步位置、外觀、手上物品，以及最近改過的方塊
-function net(){if(!room||++tick%6)return;
- for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(map[j][i]!==snap[j][i]){const k=j*W+i;snap[j][i]=map[j][i];edits.delete(k);edits.set(k,map[j][i]);if(edits.size>200)edits.delete(edits.keys().next().value)}
+function net(){if(!room||!shared||++tick%6)return;const S=shared,now=Date.now();collect();
+ for(const [k,[,at]] of S.recent)if(now-at>8000||S.recent.size>100)S.recent.delete(k);
  for(const q of room.peers()){if(q.sameTab||!Array.isArray(q.presence.e))continue;const old=seen[q.peer]||(seen[q.peer]={});
-  for(const c of q.presence.e){if(!Array.isArray(c))continue;const [k,v]=c;if(!Number.isInteger(k)||!Number.isInteger(v)||k<0||k>=W*H||v<0||v>81||old[k]===v)continue;old[k]=v;const i=k%W,j=k/W|0;map[j][i]=snap[j][i]=v}}
- room.presence({x:Math.round(p.x),y:Math.round(p.y),f:p.f,s:skin,n:me.n,h:sel,in:inside?1:0,e:[...edits]}).catch(()=>{})}
+  for(const c of q.presence.e){if(!Array.isArray(c))continue;const [k,v]=c;if(!Number.isInteger(k)||!Number.isInteger(v)||k<0||k>=W*H||v<0||v>81||old[k]===v)continue;old[k]=v;if(!S.pend.has(k)&&!S.flying.has(k))applyCell(k,v)}}
+ room.presence({x:Math.round(p.x),y:Math.round(p.y),f:p.f,s:skin,n:me.n,h:sel,in:inside?1:0,e:[...S.recent].map(([k,[v]])=>[k,v])}).catch(()=>{})}
 function drawPeers(){if(!room)return;for(const q of room.peers()){const o=q.presence;if(q.sameTab||o.in||!Number.isFinite(o.x)||!Number.isFinite(o.y))continue;const c=SKINS[o.s]||SKINS[0],r=(f,a,b,w,h)=>{x.fillStyle=f;x.fillRect(o.x+a|0,o.y+b|0,w,h)},f=o.f<0?-1:1;
  r('#7a3d1c',-10,-10,20,18);r(c[0],-9,-9,18,16);r('#1b1436',f*3-6,-6,12,8);r('#7df9ff',f*5-2,-4,4,4);r('#4d3f80',-8,7,5,3);r('#4d3f80',3,7,5,3);if(NAME[o.h])x.drawImage(pic(o.h),o.x+f*13-9,o.y-10,18,18);x.fillStyle='#fff';x.font='11px system-ui';x.textAlign='center';x.fillText(String(o.n||'玩家').slice(0,12),o.x,o.y-18)}}
 function sub(){const m=$('m1');$('menu').classList.remove('page');$('m0').hidden=true;m.hidden=false;m.style.display='contents';m.innerHTML='';return m}
@@ -832,7 +947,7 @@ function remove(multi){const m=page('選要刪除的世界'),l=document.createEl
  if(!l.children.length)l.textContent='沒有世界了';
  btn(m,'返回',()=>worlds(multi))}
 $('one').onclick=()=>worlds(0);
-$('many').onclick=()=>worlds(1);
+$('many').onclick=()=>sharedWorlds();
 $('look').onclick=function look(e,back=home0){const m=sub(),w=document.createElement('div');w.className='sw';m.append(w);SKINS.forEach((c,n)=>{const b=btn(w,'',()=>{skin=n;SK=c;paint0();try{localStorage.setItem('skin',n)}catch(e){}look(0,back)});b.style.background=c[0];b.setAttribute('aria-label','顏色 '+(n+1));if(n==skin)b.className='on'});btn(m,'完成',back)};
 let last=0,acc=0;(function loop(now=0){acc+=Math.min(100,now-last);last=now;while(acc>16.6){if(started){if($('inv').hidden)step();net();cook()};acc-=16.6}if(started){gauge();draw()}label();requestAnimationFrame(loop)})();
 </script></body></html>
