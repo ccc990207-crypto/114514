@@ -923,29 +923,37 @@ async function enterShared(q,b){if(started||opening)return;opening=1;const label
   for(const [k,v] of S.seen)if(v==66||v==68){const key=k%W+','+(k/W|0);if(!crops[key])crops[key]=t+1800}
   // 原本站的地方如果被別人蓋住，就往上移
   for(let n=0;n<H&&p.y>26&&hit(p.x,p.y);n++)p.y-=26;
-  shared=S;wid=q.id;$('menu').hidden=true;started=1;opening=0;
+  shared=S;wid=q.id;remember(q.id);$('menu').hidden=true;started=1;opening=0;
   S.timer=setInterval(()=>{collect();flush(S)},1000);S.cloud=setInterval(()=>{if(shared===S){saveShared();cloudSave(S)}},20000);
   ui();say(S.readonly?'你只能觀看，蓋的東西不會保存。請房主檢查資料庫規則':'');
   const r=await lb;if(r&&shared===S)try{const rm=await r.join('w-'+code(q.id));if(shared===S){room=rm;seen={};hello()}else rm.leave().catch(()=>{})}catch(e){}
  }catch(e){opening=0;if(off&&!started)off();b.disabled=false;b.textContent=label;b.textContent='讀取失敗，點一下再試'}}
+const myWorlds=()=>get0('ykm',[]),remember=id=>{const m=myWorlds();if(!m.includes(id)){m.push(id);put('ykm',m)}};
 async function sharedWorlds(pick){const m=page('多人世界'),info=document.createElement('div');info.className='wl';m.append(info);info.textContent='讀取中…';
- const r1=row(m),r2=row(m),go=btn(r1,'進入世界',()=>{}),mk=btn(r1,'建立新的世界',createShared),del=btn(r2,'刪除',()=>{});btn(r2,'重新整理',()=>sharedWorlds(pick));btn(r2,'返回',home0);go.disabled=mk.disabled=del.disabled=true;
+ const r1=row(m),r2=row(m),go=btn(r1,'進入選中的世界',()=>{}),mk=btn(r1,'建立新的世界',createShared),del=btn(r2,'刪除',()=>{});btn(r2,'重新整理',()=>sharedWorlds(pick));btn(r2,'返回',home0);go.disabled=mk.disabled=del.disabled=true;
  const db=await dbp,u=await userp;if(!info.isConnected)return;
  if(!db){info.textContent='這個瀏覽器無法使用多人模式';return}
  let docs;try{docs=(await retry(()=>db.collection('worlds').get())).docs}catch(e){info.textContent='連不上中繼站。請確認是用 https 的 GitHub Pages 網址打開，換手機網路或 Wi-Fi 後按「重新整理」';return}
  if(!info.isConnected)return;
- const w=docs.map(d=>({...d.data(),id:d.id})).filter(q=>typeof q.seed=='string').sort((a,b)=>(b.at||0)-(a.at||0)),o=w.find(q=>q.id===pick)||w[0];
- info.textContent='';if(!w.length)info.textContent='還沒有多人世界';
+ const all=docs.map(d=>({...d.data(),id:d.id})).filter(q=>typeof q.seed=='string').sort((a,b)=>(b.at||0)-(a.at||0)),known=myWorlds();
+ const inp=document.createElement('input');inp.placeholder='輸入朋友的種子碼';inp.maxLength=20;m.insertBefore(inp,info);
+ const jn=document.createElement('button');jn.textContent='用種子碼加入';m.insertBefore(jn,info);
+ jn.onclick=async()=>{const c=inp.value.trim();if(!c)return;jn.disabled=true;jn.textContent='尋找中…';let q=all.find(q=>q.seed===c);
+  if(!q)try{q=(await db.collection('worlds').get()).docs.map(d=>({...d.data(),id:d.id})).find(q=>q.seed===c)}catch(e){}
+  jn.disabled=false;jn.textContent='用種子碼加入';if(!q){jn.textContent='找不到這個種子碼，再試一次';return}enterShared(q,jn)};
+ const w=all.filter(q=>known.includes(q.id)||q.uid===u.id).sort((a,b)=>(b.at||0)-(a.at||0)),o=w.find(q=>q.id===pick)||w[0];
+ info.textContent='';if(!w.length)info.textContent='還沒有世界：建立一個，或輸入朋友的種子碼';
  for(const q of w){const b=btn(info,'',()=>sharedWorlds(q.id)),n=document.createElement('b'),d=document.createElement('small');n.textContent=String(q.name||'世界').slice(0,20);d.textContent='房主 '+String(q.by||'玩家').slice(0,12)+'　種子 '+q.seed.slice(0,20);b.append(n,d);if(q===o)b.className='sel'}
  if(u.write===false){const n=document.createElement('div');n.textContent='你目前只能觀看：請房主檢查資料庫規則';m.prepend(n)}
  mk.disabled=u.write===false;go.disabled=!o;go.onclick=()=>enterShared(o,go);
  del.disabled=!o||!(u.owner||(u.id&&o.uid===u.id));let sure=0;
  del.onclick=async()=>{if(!sure++){del.textContent='再按一次刪除';return}del.disabled=go.disabled=true;
   try{await retry(()=>db.doc('worlds/'+o.id).delete());for(let n=0;n<CN;n++)await retry(()=>db.doc('worlds/'+o.id+'/chunks/'+n).delete())}catch(e){}sharedWorlds()}}
-function createShared(){const m=page('建立多人世界'),n=seedBox(m,'世界名稱'),i=seedBox(m,'種子碼（空白＝隨機）');
- const b=btn(m,'建立',async()=>{b.disabled=true;const db=await dbp,u=await userp;const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q={name:n.value.trim()||me.n+'的世界',seed:i.value.trim()||String(Math.random()*1e8|0),by:me.n,uid:u.id||'',at:Date.now()};
-  try{if(!db)throw 0;for(let c=0;c<CN;c++){b.textContent='建立中 '+(c+1)+'/'+CN;await retry(()=>db.doc('worlds/'+id+'/chunks/'+c).set({b:{}}))}
-   await retry(()=>db.doc('worlds/'+id).set(q));if(b.isConnected)sharedWorlds(id)}
+function createShared(){const m=page('建立多人世界'),n=seedBox(m,'世界名稱');
+ const b=btn(m,'建立',async()=>{b.disabled=true;const db=await dbp,u=await userp;const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q={name:n.value.trim()||me.n+'的世界',seed:'',by:me.n,uid:u.id||'',at:Date.now()};
+  try{if(!db)throw 0;const used=new Set((await db.collection('worlds').get()).docs.map(d=>d.data().seed));do q.seed=String(100000+Math.random()*900000|0);while(used.has(q.seed));
+   for(let c=0;c<CN;c++){b.textContent='建立中 '+(c+1)+'/'+CN;await retry(()=>db.doc('worlds/'+id+'/chunks/'+c).set({b:{}}))}
+   await retry(()=>db.doc('worlds/'+id).set(q));remember(id);if(b.isConnected)sharedWorlds(id)}
   catch(e){b.disabled=false;b.textContent='建立失敗（檢查網路後再試）'}});
  btn(m,'取消',()=>sharedWorlds())}
 function friends(){const m=sub(),add=(txt)=>{const d=document.createElement('div');d.textContent=txt;m.append(d);return d};
