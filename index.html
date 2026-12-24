@@ -14,7 +14,7 @@ canvas{flex:1;min-height:0;width:100%;touch-action:none}
 button{flex:1;white-space:nowrap;background:#33285c;color:inherit;border:2px solid #4d3f80;border-radius:10px;padding:9px 8px;font:inherit;touch-action:none}
 button.on{border-color:#ffd166;background:#4d3f80}
 #move button{font-size:22px;padding:12px}
-#hud{padding:2px 10px}.row{padding:2px 8px}.row button{padding:4px 8px}#move{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);padding:10px 16px;pointer-events:none}#move button{flex:none;width:64px;height:56px;opacity:.8;pointer-events:auto}#move button:nth-child(4){margin-left:auto}#move button:nth-child(n+4){width:84px}
+#hud{padding:2px 10px}.row{padding:2px 8px}.row button{padding:4px 8px}#move{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);padding:10px 16px;pointer-events:none}#move button{flex:none;width:64px;height:56px;opacity:.8;pointer-events:auto}#move button{padding:0!important}#move button:nth-child(1),#move button:nth-child(4){font-size:19px}#move button:nth-child(5){margin-left:auto}#move button:nth-child(n+5){width:84px}
 #hud button{flex:none;padding:4px 10px}
 #spell{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(126px + env(safe-area-inset-bottom,0px));flex:none;padding:8px 12px;border-color:#d9a0ff;z-index:3}
 #act{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));flex:none;padding:8px 18px;background:#4f8a57;border-color:#ffd166;z-index:3}
@@ -105,7 +105,7 @@ html.rot .ghost{transform:rotate(90deg);margin:-18px 0 0 8px}
 <div id="inv" hidden></div>
 <div id="nm"></div>
 <div class="row" id="bar"></div>
-<div class="row" id="move"><button data-k="a" aria-label="向左">◀</button><button data-k="d" aria-label="向右">▶</button><button data-k="s" aria-label="往下挖">▼ 挖</button><button data-k="w" aria-label="跳">⤒ 跳</button><button data-k="j">攻擊</button></div>
+<div class="row" id="move"><button data-k="u" aria-label="往上挖">▲ 挖</button><button data-k="a" aria-label="向左">◀</button><button data-k="d" aria-label="向右">▶</button><button data-k="s" aria-label="往下挖">▼ 挖</button><button data-k="w" aria-label="跳">⤒ 跳</button><button data-k="j">攻擊</button></div>
 <script>
 // ===== 多人連線：免註冊、免設定。透過公開中繼站傳資料，每個玩家的瀏覽器也各存一份世界 =====
 (()=>{
@@ -633,6 +633,7 @@ function act(){
   const t=[[i,j],[a,j],[b,j],[a,j-1],[i,j+1],[a,j+1]].find(([u,v])=>get(u,v));
   if(t&&!sel)mine(...t);else{dig=0;if(t&&sel!=28)say('要拿起鑽頭才能挖')}return}
  if(keys.s){const j=Math.floor((p.y+11)/S),i=[p.x,p.x-9,p.x+9].map(a=>Math.floor(a/S)).find(i=>get(i,j));if(i==null)dig=0;else if(sel){dig=0;say('要拿起鑽頭才能挖')}else mine(i,j);return}
+ if(keys.u){const h=Math.floor((p.y-11)/S),xs=[p.x,p.x-9,p.x+9].map(a=>Math.floor(a/S));let t;for(let n=0;n<3&&!t;n++){const i=xs.find(i=>get(i,h-n));if(i!=null)t=[i,h-n]}if(!t)dig=0;else if(sel){dig=0;say('要拿起鑽頭才能挖')}else mine(...t);return}
  if(!ptr){dig=0;return}
  const wx=ptr.x+cam.x,wy=ptr.y+cam.y,i=Math.floor(wx/S),j=Math.floor(wy/S);
  if(sel){place();return}
@@ -687,7 +688,7 @@ function action(){
  if(nearCol(MAGE-3,4))return ['🔮 向法師學魔法',()=>{st='mage';grid=[];hold=0;keys={};$('inv').hidden=false;ui()}];
  const house=houses().find(o=>nearCol(o.i,1.2));if(house)return ['🚪 進屋',()=>{inside={...house,x:-110};keys={}}];
  const d=inDungeon();if(d&&!d.opened&&floorOf(d)==5&&Math.abs(p.x-(d.x+3.5)*S)<S*2)return ['📦 開寶箱',()=>{if(!d.done)return say('六層守衛要全部打倒');d.opened=1;const it=ITEM[d.boss];bag[it]++;say('取得 '+NAME[it]+'！在快捷欄點它再召喚');ui()}]}
-function updateSpell(){const dn=document.querySelector('[data-k="s"]');dn.style.display=sel?'none':'';if(sel)keys.s=0;const on=sel==28,b=$('spell'),j=document.querySelector('[data-k="j"]'),a=on?'施法':'攻擊';b.hidden=!on||!$('inv').hidden;if(j.textContent!=a)j.textContent=a;const txt='🔮 '+SP[spell].n+'（'+SP[spell].mp+'）⟳';if(on&&b.textContent!=txt)b.textContent=txt;
+function updateSpell(){for(const k of['u','s']){document.querySelector(`[data-k="${k}"]`).style.display=sel?'none':'';if(sel)keys[k]=0}const on=sel==28,b=$('spell'),j=document.querySelector('[data-k="j"]'),a=on?'施法':'攻擊';b.hidden=!on||!$('inv').hidden;if(j.textContent!=a)j.textContent=a;const txt='🔮 '+SP[spell].n+'（'+SP[spell].mp+'）⟳';if(on&&b.textContent!=txt)b.textContent=txt;
  const m=bag[28]?'　魔力 '+mp:'',e=$('mp');if(e&&e.textContent!=m)e.textContent=m}
 function nextSpell(){spell=known[(known.indexOf(spell)+1)%known.length];say(SP[spell].n+'：'+SP[spell].d);if(known.length<2)say('目前只會魔彈，找魔法書去法師那裡學')}
 $('spell').onclick=nextSpell;
@@ -821,7 +822,7 @@ function draw(){
   if(eq[0]){q(-10,-12,20,5,eq[0]==43?'#8f98ad':'#6f689a');q(-8,-13,16,3,eq[0]==43?'#f4f6fb':'#b9b2dc');q(p.f*6-3,-12,6,4,'#7df9ff')}
   if(eq[1]){q(-10,2,20,6,{44:'#8f98ad',47:'#a87b12'}[eq[1]]||'#8d5f36');q(-8,2,16,3,{44:'#f4f6fb',47:'#ffe066'}[eq[1]]||'#e8c08a');q(-2,3,4,3,'#7df9ff')}
   if(eq[2]){q(-9,7,7,5,eq[2]==45?'#c3cad9':'#ff6fa8');q(2,7,7,5,eq[2]==45?'#c3cad9':'#ff6fa8');q(-9,11,7,1,'#b83f75');q(2,11,7,1,'#b83f75')}
-  if(!sel&&cool<=10){const down=keys.s;x.save();x.translate(p.x+(down?0:p.f*9),p.y+(down?9:2));if(down)x.rotate(Math.PI/2);else x.scale(p.f,1);drillArt((f,a,b,w,h)=>{x.fillStyle=f;x.fillRect(a,b,w,h)},dig||down?t>>2&1:0);x.restore()}
+  if(!sel&&cool<=10){const down=keys.s,up=keys.u;x.save();x.translate(p.x+(down||up?0:p.f*9),p.y+(down?9:up?-11:2));if(down||up)x.rotate(down?Math.PI/2:-Math.PI/2);else x.scale(p.f,1);drillArt((f,a,b,w,h)=>{x.fillStyle=f;x.fillRect(a,b,w,h)},dig||down||up?t>>2&1:0);x.restore()}
    else if(sel&&bag[sel]>0){x.save();x.translate(p.x+p.f*13,p.y);x.scale(p.f,1);if(cool>10)x.rotate(.9);x.drawImage(pic(sel),-8,-10,18,18);x.restore()}
    else if(eq[3]){x.save();x.translate(p.x+p.f*11,p.y+2);x.scale(p.f,1);x.rotate(cool>10?1.5:.6);x.fillStyle=COL[eq[3]];x.fillRect(-2,-19,4,17);x.fillStyle='#ffd166';x.fillRect(-5,-3,10,3);x.fillRect(-1,0,3,5);x.restore()}
   if(cool>10){x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(p.x+p.f*10,p.y,18,p.f>0?-1.1:2.04,p.f>0?1.1:4.24);x.stroke()}}
@@ -848,11 +849,12 @@ for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{b.setP
 const km={arrowdown:'s',s:'s',arrowleft:'a',arrowright:'d',arrowup:'w',' ':'w',a:'a',d:'d',w:'w',j:'j'};
 onkeydown=e=>{const k=e.key.toLowerCase();if(k=='q'&&sel==28)nextSpell();if(e.target.tagName!='INPUT'&&km[k]){keys[km[k]]=1;e.preventDefault()}};
 onkeyup=e=>{const k=km[e.key.toLowerCase()];if(k)keys[k]=0};
-function fit(){const r=innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches,d=document.documentElement;d.classList.toggle('rot',r);
+function fit(){const r=$('menu').hidden&&innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches,d=document.documentElement;d.classList.toggle('rot',r);
  d.style.setProperty('--W',(r?innerHeight:innerWidth)+'px');d.style.setProperty('--H',(r?innerWidth:innerHeight)+'px')}
 addEventListener('resize',fit);fit();
+new MutationObserver(()=>{if(!$('menu').hidden)try{screen.orientation.unlock()}catch(e){}fit()}).observe($('menu'),{attributeFilter:['hidden']});
 // 手機：點一下進全螢幕並固定橫向（瀏覽器不支援就照原樣）
-addEventListener('pointerup',()=>{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen&&matchMedia('(pointer:coarse)').matches)d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation.lock('landscape')).catch(()=>{})});
+addEventListener('pointerup',()=>{const d=document.documentElement;if($('menu').hidden&&!document.fullscreenElement&&d.requestFullscreen&&matchMedia('(pointer:coarse)').matches)d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation.lock('landscape')).catch(()=>{})});
 let started=0,wseed='',room=null,seen={},snap=null,edits=new Map(),tick=0;
 const code=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
 const DGX=DG.map(d=>d.x);
@@ -936,7 +938,7 @@ async function sharedWorlds(pick){const m=page('多人世界'),info=document.cre
  let docs;try{docs=(await retry(()=>db.collection('worlds').get())).docs}catch(e){info.textContent='連不上中繼站。請確認是用 https 的 GitHub Pages 網址打開，換手機網路或 Wi-Fi 後按「重新整理」';return}
  if(!info.isConnected)return;
  const all=docs.map(d=>({...d.data(),id:d.id})).filter(q=>typeof q.seed=='string').sort((a,b)=>(b.at||0)-(a.at||0)),known=myWorlds();
- const inp=document.createElement('input');inp.placeholder='輸入朋友的種子碼';inp.maxLength=20;m.insertBefore(inp,info);
+ const inp=document.createElement('input');inp.placeholder='輸入朋友的種子碼';inp.maxLength=20;inp.inputMode='numeric';m.insertBefore(inp,info);
  const jn=document.createElement('button');jn.textContent='用種子碼加入';m.insertBefore(jn,info);
  jn.onclick=async()=>{const c=inp.value.trim();if(!c)return;jn.disabled=true;jn.textContent='尋找中…';let q=all.find(q=>q.seed===c);
   if(!q)try{q=(await db.collection('worlds').get()).docs.map(d=>({...d.data(),id:d.id})).find(q=>q.seed===c)}catch(e){}
