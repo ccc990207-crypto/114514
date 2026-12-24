@@ -179,13 +179,32 @@ const db={
 let uid=read('ykuid',null);if(!uid){uid='u'+Math.random().toString(36).slice(2,12);write('ykuid',uid)}
 const user={id:async()=>uid,can:async()=>true,isOwner:async()=>false};
 // ---- 同時在線的玩家 ----
-function makeRoom(name){const me='p'+Math.random().toString(36).slice(2,12),base=PRE+'r/'+name+'/',others=new Map();let data=null,last='',at=0,open=true,seq=0;
- const send=()=>{if(!open||!isUp()||!data)return;const s=JSON.stringify({...data,q:undefined}),now=Date.now();if(now-at<150||(s==last&&now-at<2000))return;last=s;at=now;pub(base+me,JSON.stringify({...data,q:++seq}))};
- const off=sub(base+'+',(t,x)=>{const k=t.slice(base.length);if(k==me)return;if(!x)return others.delete(k);try{const v=JSON.parse(x);const o=others.get(k);if(v&&typeof v=='object'&&!(o&&v.q<=o.presence.q))others.set(k,{seen:Date.now(),presence:v})}catch(e){}});
+function makeRoom(name){const me='p'+Math.random().toString(36).slice(2,12),base=PRE+'r/'+name+'/',others=new Map(),links=new Map(),direct=name.startsWith('w-')&&!!window.RTCPeerConnection;
+ let data=null,last='',at=0,mqAt=0,open=true,seq=0;
+ const take=(k,x)=>{try{const v=JSON.parse(x),o=others.get(k);if(v&&typeof v=='object'){if(o&&v.q<=o.presence.q){o.seen=Date.now();return}others.set(k,{seen:Date.now(),presence:v})}}catch(e){}};
+ const signal=(k,m)=>{try{pub(base+'x/'+k,JSON.stringify({...m,from:me}))}catch(e){}};
+ const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState=='complete')return ok();const to=setTimeout(ok,1500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete'){clearTimeout(to);ok()}})});
+ const drop=k=>{const l=links.get(k);if(l){links.delete(k);try{l.pc.close()}catch(e){}}};
+ const wire=(k,l,dc)=>{l.dc=dc;dc.onmessage=e=>take(k,e.data);dc.onclose=()=>{if(links.get(k)===l)drop(k)}};
+ function newLink(k){const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}),l={pc,dc:null,born:Date.now()};links.set(k,l);
+  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)&&links.get(k)===l)drop(k)};return l}
+ async function call(k){const l=newLink(k);try{wire(k,l,l.pc.createDataChannel('s',{ordered:false,maxRetransmits:0}));await l.pc.setLocalDescription(await l.pc.createOffer());await gathered(l.pc);signal(k,{t:'o',sdp:l.pc.localDescription.sdp})}catch(e){drop(k)}}
+ const seenSig=new Set();
+ async function onSignal(t,x){let m;try{m=JSON.parse(x)}catch(e){return}if(!m||!m.from||!m.sdp||seenSig.has(m.sdp))return;seenSig.add(m.sdp);
+  try{if(m.t=='o'){drop(m.from);const l=newLink(m.from);l.pc.ondatachannel=e=>wire(m.from,l,e.channel);await l.pc.setRemoteDescription({type:'offer',sdp:m.sdp});await l.pc.setLocalDescription(await l.pc.createAnswer());await gathered(l.pc);signal(m.from,{t:'a',sdp:l.pc.localDescription.sdp})}
+   else{const l=links.get(m.from);if(l&&l.pc.signalingState=='have-local-offer')await l.pc.setRemoteDescription({type:'answer',sdp:m.sdp})}}catch(e){drop(m.from)}}
+ const ready=k=>{const l=links.get(k);return l&&l.dc&&l.dc.readyState=='open'};
+ const send=()=>{if(!open||!data)return;const s=JSON.stringify({...data,q:undefined}),now=Date.now();if(now-at<40||(s==last&&now-at<1000))return;last=s;at=now;const text=JSON.stringify({...data,q:++seq});
+  let all=others.size>0;for(const k of others.keys()){if(ready(k))try{links.get(k).dc.send(text)}catch(e){all=false}else all=false}
+  // 全部都直連時，中繼站只要偶爾報到
+  if(isUp()&&now-mqAt>=(all?1000:90)){mqAt=now;try{pub(base+me,text)}catch(e){}}};
+ const off=sub(base+'+',(t,x)=>{const k=t.slice(base.length);if(k==me)return;if(!x){drop(k);return others.delete(k)}take(k,x);
+  if(direct&&me<k&&others.has(k)){const l=links.get(k);if(l&&!ready(k)&&Date.now()-l.born>12000)drop(k);if(!links.has(k))call(k)}});
+ const offSig=direct?sub(base+'x/'+me,onSignal):()=>{};
  const beat=setInterval(send,500),bye=()=>{try{pub(base+me,'')}catch(e){}};addEventListener('pagehide',bye);
  return{presence:async d=>{data=d;send()},
-  peers:()=>[{peer:me,sameTab:true,presence:data||{}},...[...others].filter(([,o])=>Date.now()-o.seen<8000).map(([peer,o])=>({peer,sameTab:false,presence:o.presence}))],
-  leave:async()=>{open=false;bye();clearInterval(beat);removeEventListener('pagehide',bye);off()}}}
+  peers:()=>[{peer:me,sameTab:true,presence:data||{}},...[...others].filter(([,o])=>Date.now()-o.seen<8000).map(([peer,o])=>({peer,sameTab:false,direct:!!ready(peer),presence:o.presence}))],
+  leave:async()=>{open=false;bye();clearInterval(beat);removeEventListener('pagehide',bye);off();offSig();for(const k of [...links.keys()])drop(k)}}}
 let lobby;
 window.claude={use:async k=>k=='db'?db:k=='user'?user:k=='room'?(lobby||(lobby=Object.assign(makeRoom('lobby'),{join:async s=>makeRoom(s)}))):null};
 })();
@@ -969,13 +988,18 @@ function page(title){const m=sub(),h=document.createElement('h2');$('menu').clas
 function settings(){const m=page('設定');btn(m,'好友',friends);btn(m,'返回',home0)}
 $('pal').onclick=settings;
 // 聯機：同步位置、外觀、手上物品，以及最近改過的方塊
-function net(){if(!room||!shared)return;if(++tick%6)return;readPeers();const S=shared,now=Date.now();collect();
+function net(){if(!room||!shared)return;if(++tick%3)return;readPeers();const S=shared,now=Date.now();if(tick%6==0)collect();
  for(const [k,[,at]] of S.recent)if(now-at>8000||S.recent.size>100)S.recent.delete(k);
  for(const q of room.peers()){if(q.sameTab||!Array.isArray(q.presence.e))continue;const old=seen[q.peer]||(seen[q.peer]={});
   for(const c of q.presence.e){if(!Array.isArray(c))continue;const [k,v]=c;if(!Number.isInteger(k)||!Number.isInteger(v)||k<0||k>=W*H||v<0||v>81||old[k]===v)continue;old[k]=v;if(!S.pend.has(k)&&!S.flying.has(k))applyCell(k,v)}}
- room.presence({x:Math.round(p.x),y:Math.round(p.y),f:p.f,s:skin,n:me.n,h:sel,in:inside?1:0,...worldData(),e:[...S.recent].map(([k,[v]])=>[k,v])}).catch(()=>{})}
-function drawPeers(){if(!room)return;for(const q of room.peers()){const o=q.presence;if(q.sameTab||o.in||!Number.isFinite(o.x)||!Number.isFinite(o.y))continue;const m=smooth[q.peer]||(smooth[q.peer]={x:o.x,y:o.y});if(Math.abs(o.x-m.x)>200)Object.assign(m,{x:o.x,y:o.y});m.x+=(o.x-m.x)*.25;m.y+=(o.y-m.y)*.25;const c=SKINS[o.s]||SKINS[0],r=(f,a,b,w,h)=>{x.fillStyle=f;x.fillRect(m.x+a|0,m.y+b|0,w,h)},f=o.f<0?-1:1;
- r('#7a3d1c',-10,-10,20,18);r(c[0],-9,-9,18,16);r('#1b1436',f*3-6,-6,12,8);r('#7df9ff',f*5-2,-4,4,4);r('#4d3f80',-8,7,5,3);r('#4d3f80',3,7,5,3);if(NAME[o.h])x.drawImage(pic(o.h),m.x+f*13-9,m.y-10,18,18);x.fillStyle='#fff';x.font='11px system-ui';x.textAlign='center';x.fillText(String(o.n||'玩家').slice(0,12),m.x,m.y-18)}}
+ room.presence({x:Math.round(p.x),y:Math.round(p.y),f:p.f,s:skin,n:me.n,h:sel,wp:eq[3],dp:drill>1?1:0,sw:cool>10?1:0,dg:keys.s?1:keys.u?2:dig?3:0,in:inside?1:0,...worldData(),e:[...S.recent].map(([k,[v]])=>[k,v])}).catch(()=>{})}
+function peerHand(o,m,f){x.save();
+ if(o.h===0&&!o.sw){const down=o.dg===1,up=o.dg===2;x.translate(m.x+(down||up?0:f*9),m.y+(down?9:up?-11:2));if(down||up)x.rotate(down?Math.PI/2:-Math.PI/2);else x.scale(f,1);const mine=drill;drill=o.dp?2.5:1;drillArt((c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},o.dg?t>>2&1:0);drill=mine}
+ else if(o.h>0&&NAME[o.h]){x.translate(m.x+f*13,m.y);x.scale(f,1);if(o.sw)x.rotate(.9);x.drawImage(pic(o.h),-8,-10,18,18)}
+ else if(o.h!==-1&&COL[o.wp]&&ATK[o.wp]){x.translate(m.x+f*11,m.y+2);x.scale(f,1);x.rotate(o.sw?1.5:.6);x.fillStyle=COL[o.wp];x.fillRect(-2,-19,4,17);x.fillStyle='#ffd166';x.fillRect(-5,-3,10,3);x.fillRect(-1,0,3,5)}
+ x.restore()}
+function drawPeers(){if(!room)return;for(const q of room.peers()){const o=q.presence;if(q.sameTab||o.in||!Number.isFinite(o.x)||!Number.isFinite(o.y))continue;const m=smooth[q.peer]||(smooth[q.peer]={x:o.x,y:o.y});if(Math.abs(o.x-m.x)>200)Object.assign(m,{x:o.x,y:o.y});m.x+=(o.x-m.x)*.45;m.y+=(o.y-m.y)*.45;const c=SKINS[o.s]||SKINS[0],r=(f,a,b,w,h)=>{x.fillStyle=f;x.fillRect(m.x+a|0,m.y+b|0,w,h)},f=o.f<0?-1:1;
+ r('#7a3d1c',-10,-10,20,18);r(c[0],-9,-9,18,16);r('#1b1436',f*3-6,-6,12,8);r('#7df9ff',f*5-2,-4,4,4);r('#4d3f80',-8,7,5,3);r('#4d3f80',3,7,5,3);peerHand(o,m,f);x.fillStyle='#fff';x.font='11px system-ui';x.textAlign='center';x.fillText(String(o.n||'玩家').slice(0,12),m.x,m.y-18)}}
 function sub(){const m=$('m1');$('menu').classList.remove('page');$('m0').hidden=true;m.hidden=false;m.style.display='contents';m.innerHTML='';return m}
 function home0(){$('menu').classList.remove('page');$('m1').hidden=true;$('m1').style.display='none';$('m0').hidden=false;$('m0').style.display='contents'}
 function seedBox(m,hint){const i=document.createElement('input');i.placeholder=hint;i.maxLength=20;m.append(i);return i}
@@ -1016,7 +1040,7 @@ function simulate(){const all=players();if(!all.length)return;const me=p,night=c
  foes=foes.filter(e=>e.d||all.some(q=>Math.abs(e.x-q.x)<S*(BOSS[e.k]?60:30)&&Math.abs(e.y-q.y)<S*(BOSS[e.k]?40:20)));
  for(const e of foes){let best=all[0];for(const q of all)if(Math.hypot(q.x-e.x,q.y-e.y)<Math.hypot(best.x-e.x,best.y-e.y))best=q;p=best;try{foeStep(e)}finally{p=me}}
  shots=shots.filter(o=>{o.vy+=.2;o.x+=o.vx;o.y+=o.vy;return --o.life>=0&&!solid(get(Math.floor(o.x/S),Math.floor(o.y/S)))})}
-function follow(){for(const o of[...foes,...animals])if(o.tx!=null){o.x+=(o.tx-o.x)*.2;o.y+=(o.ty-o.y)*.2;if(o.hurt>0)o.hurt--}
+function follow(){for(const o of[...foes,...animals])if(o.tx!=null){o.x+=(o.tx-o.x)*.35;o.y+=(o.ty-o.y)*.35;if(o.hurt>0)o.hurt--}
  for(const o of shots){o.vy+=.2;o.x+=o.vx;o.y+=o.vy}shots=shots.filter(o=>--o.life>=0)}
 function worldTick(){pickHost();if(isHost){animalStep();simulate()}else follow()}
 // 每個人自己算：受傷、撿別人丟的東西
@@ -1037,7 +1061,7 @@ function worldData(){const now=Date.now();events=events.filter(e=>now-e[1]<3000)
 function applyWorld(w){const now=Date.now(),oldF=new Map(foes.map(e=>[e.id,e])),oldA=new Map(animals.map(a=>[a.id,a]));
  const list=[];for(const r of w.f||[]){const [id,k,x,y,vx,f,hp,g,wait,d,ice]=r;if(!KIND[k]||!num(x)||!num(y)||dead.has(id))continue;
   const e=oldF.get(id)||{id,x,y,vy:0,hurt:0,age:0,stuck:0};if(num(e.hp)&&hp<e.hp)e.hurt=14;Object.assign(e,{k,tx:x,ty:y,vx,f,hp,g,wait,d,ice,born:0});list.push(e)}
- const have=new Set(list.map(e=>e.id));for(const e of foes)if(e.born&&now-e.born<3000&&!have.has(e.id))list.push(e);foes=list;
+ const have=new Set(list.map(e=>e.id));for(const e of foes)if(!e.id||(e.born&&now-e.born<3000&&!have.has(e.id)))list.push(e);foes=list;
  animals=(w.a||[]).filter(r=>num(r[2])&&num(r[3])&&!dead.has(r[0])).map(([id,k,x,y,vx,f,hp])=>Object.assign(oldA.get(id)||{id,x,y,vy:0,g:0,wait:0},{k,tx:x,ty:y,vx,f,hp}));
  shots=(w.s||[]).filter(r=>num(r[0])&&num(r[1])).map(([x,y,vx,vy,col,dmg,life])=>({x,y,vx,vy,col,dmg,life}))}
 function onEvent(e){const [type,id]=e;
