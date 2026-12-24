@@ -107,49 +107,85 @@ html.rot .ghost{transform:rotate(90deg);margin:-18px 0 0 8px}
 <div class="row" id="bar"></div>
 <div class="row" id="move"><button data-k="a" aria-label="向左">◀</button><button data-k="d" aria-label="向右">▶</button><button data-k="s" aria-label="往下挖">▼ 挖</button><button data-k="w" aria-label="跳">⤒ 跳</button><button data-k="j">攻擊</button></div>
 <script>
-// ===== GitHub 版的雲端：把你的 Firebase Realtime Database 網址貼在引號裡 =====
-const FIREBASE_URL='';
+// ===== 多人連線：免註冊、免設定。透過公開中繼站傳資料，每個玩家的瀏覽器也各存一份世界 =====
 (()=>{
-const root=(window.YK_URL||FIREBASE_URL).trim().replace(/\/+$/,'');
-if(!root){window.claude={use:async()=>null};return}
-const url=p=>root+'/yk/'+p+'.json';
-const fail=code=>Object.assign(new Error(code),{code});
-async function req(method,p,body,keepalive){let r;try{r=await fetch(url(p),{method,keepalive,body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw fail('unavailable')}
- if(!r.ok)throw fail(r.status==401||r.status==403?'not_granted':r.status>=500?'unavailable':'quota_exceeded');return r.json()}
-// 即時串流：維持一份和雲端一樣的資料
-function stream(p,fn,err){let tree=null;const es=new EventSource(url(p));
- const on=patch=>e=>{const {path,data}=JSON.parse(e.data),keys=path.split('/').filter(Boolean);
-  const set=(ks,v)=>{if(!ks.length){tree=v;return}tree=tree||{};let o=tree;for(const k of ks.slice(0,-1))o=o[k]||(o[k]={});const l=ks[ks.length-1];if(v===null)delete o[l];else o[l]=v};
-  if(patch)for(const k in data)set([...keys,...k.split('/')],data[k]);else set(keys,data);fn(tree||{})};
- es.addEventListener('put',on(false));es.addEventListener('patch',on(true));
- es.addEventListener('cancel',()=>{es.close();err&&err(fail('not_granted'))});
- es.onerror=()=>{if(es.readyState==2)err&&err(fail('unavailable'))};
- return()=>es.close()}
-const snap=(id,v)=>({id,exists:v!=null,data:()=>v,metadata:{fromCache:false}});
-const list=t=>({docs:Object.entries(t||{}).filter(([,v])=>v&&v._d).map(([k,v])=>snap(k,v._d)),metadata:{fromCache:false}});
+const BROKER='wss://broker.emqx.io:8084/mqtt',PRE='yingkuang-53e7de62fba79e0e/';
+const enc=new TextEncoder(),dec=new TextDecoder(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const fail=()=>Object.assign(new Error('unavailable'),{code:'unavailable'});
+// ---- 迷你 MQTT 連線：同時連三個中繼站，任何一個通就能玩 ----
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const conns=BROKERS.map(url=>({url,ws:null,up:false,lastIn:0}));let pid=1;const subs=new Map(),waiting=[];
+const live=()=>conns.filter(c=>c.up),isUp=()=>live().length>0;
+const str=s=>{const b=enc.encode(s);return[b.length>>8,b.length&255,...b]};
+function packet(head,body){let n=body.length;const len=[];do{let d=n%128;n=n/128|0;len.push(n?d|128:d)}while(n);const o=new Uint8Array(1+len.length+body.length);o.set([head,...len]);o.set(body,1+len.length);return o}
+const subPacket=f=>packet(0x82,[0,pid=pid%60000+1,...str(f),0]);
+function pub(topic,text,retain){if(!isUp())throw fail();const t=str(topic),b=enc.encode(text),body=new Uint8Array(t.length+b.length);body.set(t);body.set(b,t.length);const o=packet(retain?0x31:0x30,body);for(const c of live())c.ws.send(o)}
+const match=(f,t)=>f.endsWith('/#')?t.startsWith(f.slice(0,-1)):f.endsWith('/+')?t.startsWith(f.slice(0,-1))&&!t.slice(f.length-1).includes('/'):f===t;
+function connect(c){let buf=new Uint8Array(0),ws;const again=()=>{c.up=false;setTimeout(()=>connect(c),3000)};
+ try{ws=c.ws=new WebSocket(c.url,'mqtt')}catch(e){return again()}ws.binaryType='arraybuffer';
+ ws.onopen=()=>ws.send(packet(0x10,[...str('MQTT'),4,2,0,30,...str('yk'+Math.random().toString(36).slice(2,12))]));
+ ws.onmessage=e=>{c.lastIn=Date.now();const a=new Uint8Array(e.data),m=new Uint8Array(buf.length+a.length);m.set(buf);m.set(a,buf.length);buf=m;
+  for(;;){let n=0,mul=1,i=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*mul;mul*=128}while(d&128);if(buf.length<i+n)return;
+   const type=buf[0]>>4,body=buf.subarray(i,i+n),qos=buf[0]>>1&3;
+   if(type==2&&body[1]==0){c.up=true;for(const f of subs.keys())ws.send(subPacket(f));waiting.splice(0).forEach(f=>f())}
+   else if(type==3){const l=body[0]<<8|body[1],topic=dec.decode(body.subarray(2,2+l)),text=dec.decode(body.subarray(2+l+(qos?2:0)));
+    for(const [f,set] of subs)if(match(f,topic))for(const fn of set)try{fn(topic,text)}catch(e){}}
+   buf=buf.slice(i+n)}};
+ ws.onclose=again}
+conns.forEach(connect);
+setInterval(()=>{for(const c of live()){if(Date.now()-c.lastIn>45000)c.ws.close();else c.ws.send(packet(0xc0,[]))}},15000);
+const online=(ms=12000)=>isUp()?Promise.resolve():new Promise((ok,no)=>{const to=setTimeout(()=>no(fail()),ms);waiting.push(()=>{clearTimeout(to);ok()})});
+function sub(f,fn){let set=subs.get(f);if(!set){subs.set(f,set=new Set());for(const c of live())c.ws.send(subPacket(f))}set.add(fn);return()=>{set.delete(fn);if(!set.size){subs.delete(f);for(const c of live())c.ws.send(packet(0xa2,[0,pid=pid%60000+1,...str(f)]))}}}
+// 等中繼站把保存的資料送完（安靜一下子就算送完）
+async function drain(f,fn){await online();let last=Date.now();const start=last,off=sub(f,(t,x)=>{last=Date.now();fn(t,x)});for(const c of live())c.ws.send(subPacket(f));
+ while(Date.now()-last<1200&&Date.now()-start<8000)await wait(100);if(!isUp()){off();throw fail()}return off}
+// ---- 本機備份 ----
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// ---- 世界清單 ----
+const worlds=read('ykw',{}),onBroker={};
+function takeWorld(t,x){const id=t.slice((PRE+'w/').length);let v;try{v=JSON.parse(x)}catch(e){return}if(!v||typeof v!='object'||!/^s[a-z0-9]{6,30}$/.test(id))return;onBroker[id]=1;
+ if(worlds[id]&&worlds[id].del&&!v.del){try{pub(t,JSON.stringify(worlds[id]),true)}catch(e){}return}worlds[id]=v;write('ykw',worlds)}
+async function syncWorlds(){const off=await drain(PRE+'w/+',takeWorld);off();for(const id in worlds)if(!onBroker[id])try{pub(PRE+'w/'+id,JSON.stringify(worlds[id]),true)}catch(e){}}
+// ---- 方塊：每一區是一則保存訊息 {格子:[值,時間]}，新的蓋掉舊的，缺的互相補齊 ----
+const stores=new Map();
+function store(id){let s=stores.get(id);if(s)return s;s={id,chunks:read('ykc:'+id,{}),dirty:new Set(),timer:0,listeners:new Set(),saveT:0};stores.set(id,s);return s}
+const persist=s=>{clearTimeout(s.saveT);s.saveT=setTimeout(()=>write('ykc:'+s.id,s.chunks),500)};
+function publish(s){clearTimeout(s.timer);s.timer=setTimeout(()=>{for(const n of s.dirty)try{pub(PRE+'c/'+s.id+'/'+n,JSON.stringify(s.chunks[n]),true);s.dirty.delete(n)}catch(e){}if(s.dirty.size)publish(s)},300)}
+const emit=s=>{const docs=Object.entries(s.chunks).map(([n,c])=>{const b={};for(const k in c)b[k]=c[k][0];return{id:n,data:()=>({b})}});for(const f of s.listeners)f({docs,metadata:{fromCache:false}})};
+function takeChunk(s,t,x){const n=t.slice(t.lastIndexOf('/')+1);if(!/^\d{1,2}$/.test(n))return;let got;try{got=JSON.parse(x)}catch(e){return}if(!got||typeof got!='object')return;
+ const c=s.chunks[n]||(s.chunks[n]={});let changed=false;
+ for(const k in got){const g=got[k];if(!Array.isArray(g))continue;const m=c[k];if(!m||g[1]>m[1]||(g[1]==m[1]&&g[0]>m[0])){c[k]=g;changed=true}}
+ for(const k in c)if(!got[k]||c[k][1]>got[k][1]){s.dirty.add(n);publish(s);break}
+ if(changed){persist(s);emit(s)}}
+// ---- 給遊戲用的介面 ----
+const snap=v=>({exists:v!=null,data:()=>v,metadata:{fromCache:false}});
 const db={
- doc:p=>({get:async()=>snap(p.split('/').pop(),await req('GET',p+'/_d')),
-  set:d=>req('PUT',p+'/_d',d),
-  update:async d=>{for(const k in d)await req('PATCH',p+'/_d/'+k,d[k])},
-  delete:()=>req('DELETE',p+'/_d')}),
- collection:p=>({get:async()=>list(await req('GET',p)),onSnapshot:(fn,err)=>stream(p,t=>fn(list(t)),err)})};
-let uid;try{uid=localStorage.getItem('uid')}catch(e){}
-if(!uid){uid='u'+Math.random().toString(36).slice(2,12);try{localStorage.setItem('uid',uid)}catch(e){}}
+ doc(path){const a=path.split('/');
+  if(a[0]=='data')return{get:async()=>snap(null),set:async()=>{}};
+  if(a.length==2)return{get:async()=>{await syncWorlds();const w=worlds[a[1]];return snap(w&&!w.del?w:null)},
+   set:async d=>{await online();worlds[a[1]]=d;write('ykw',worlds);pub(PRE+'w/'+a[1],JSON.stringify(d),true)},
+   delete:async()=>{await online();worlds[a[1]]={del:1};write('ykw',worlds);pub(PRE+'w/'+a[1],'{"del":1}',true);for(let n=0;n<25;n++)pub(PRE+'c/'+a[1]+'/'+n,'',true);stores.delete(a[1]);try{localStorage.removeItem('ykc:'+a[1])}catch(e){}}};
+  const id=a[1],n=a[3];
+  return{get:async()=>snap(store(id).chunks[n]||null),set:d=>this.put(id,n,d.b),update:d=>this.put(id,n,d.b),delete:async()=>{}}},
+ async put(id,n,b){const s=store(id),c=s.chunks[n]||(s.chunks[n]={});if(!Object.keys(b).length)return;
+  for(const k in b)c[k]=[b[k],Math.max(Date.now(),c[k]?c[k][1]+1:0)];persist(s);s.dirty.add(String(n));publish(s)},
+ collection(path){const a=path.split('/');
+  if(a.length==1)return{get:async()=>{await syncWorlds();return{docs:Object.entries(worlds).filter(([,w])=>!w.del).map(([id,w])=>({id,data:()=>w}))}}};
+  return{onSnapshot(fn,err){const s=store(a[1]);let off=null,closed=false;
+   drain(PRE+'c/'+a[1]+'/#',(t,x)=>takeChunk(s,t,x)).then(o=>{if(closed)return o();off=o;s.listeners.add(fn);
+     // 自己有、中繼站沒有的資料補上去
+     for(const n in s.chunks){s.dirty.add(n)}publish(s);emit(s)},e=>err&&err(e));
+   return()=>{closed=true;s.listeners.delete(fn);if(off)off()}}}}};
+let uid=read('ykuid',null);if(!uid){uid='u'+Math.random().toString(36).slice(2,12);write('ykuid',uid)}
 const user={id:async()=>uid,can:async()=>true,isOwner:async()=>false};
-// 房間：看得到同時在線的人
-function makeRoom(name){const me='p'+Math.random().toString(36).slice(2,12),path='rooms/'+name,others=new Map();
- let data=null,last='',at=0,busy=false,n=0,open=true;
- const send=()=>{if(!open||busy||!data)return;const s=JSON.stringify(data),now=Date.now();if(now-at<200||(s==last&&now-at<3000))return;busy=true;last=s;at=now;
-  req('PUT',path+'/'+me,{s,n:++n,at:{'.sv':'timestamp'}}).catch(()=>{}).finally(()=>busy=false)};
- const off=stream(path,t=>{const mine=t[me]&&t[me].at;for(const [k,v] of Object.entries(t)){if(k==me||!v)continue;
-   if(mine&&mine-v.at>60000){req('DELETE',path+'/'+k).catch(()=>{});continue}
-   const o=others.get(k);if(!o||o.n!==v.n)try{others.set(k,{n:v.n,seen:Date.now(),presence:JSON.parse(v.s)})}catch(e){}}
-  for(const k of others.keys())if(!t[k])others.delete(k)});
- const beat=setInterval(send,1000),bye=()=>{req('DELETE',path+'/'+me,undefined,true).catch(()=>{})};
- addEventListener('pagehide',bye);
+// ---- 同時在線的玩家 ----
+function makeRoom(name){const me='p'+Math.random().toString(36).slice(2,12),base=PRE+'r/'+name+'/',others=new Map();let data=null,last='',at=0,open=true;
+ const send=()=>{if(!open||!isUp()||!data)return;const s=JSON.stringify(data),now=Date.now();if(now-at<150||(s==last&&now-at<2000))return;last=s;at=now;pub(base+me,s)};
+ const off=sub(base+'+',(t,x)=>{const k=t.slice(base.length);if(k==me)return;if(!x)return others.delete(k);try{const v=JSON.parse(x);if(v&&typeof v=='object')others.set(k,{seen:Date.now(),presence:v})}catch(e){}});
+ const beat=setInterval(send,500),bye=()=>{try{pub(base+me,'')}catch(e){}};addEventListener('pagehide',bye);
  return{presence:async d=>{data=d;send()},
   peers:()=>[{peer:me,sameTab:true,presence:data||{}},...[...others].filter(([,o])=>Date.now()-o.seen<8000).map(([peer,o])=>({peer,sameTab:false,presence:o.presence}))],
-  leave:async()=>{open=false;clearInterval(beat);off();removeEventListener('pagehide',bye);bye()}}}
+  leave:async()=>{open=false;bye();clearInterval(beat);removeEventListener('pagehide',bye);off()}}}
 let lobby;
 window.claude={use:async k=>k=='db'?db:k=='user'?user:k=='room'?(lobby||(lobby=Object.assign(makeRoom('lobby'),{join:async s=>makeRoom(s)}))):null};
 })();
@@ -865,7 +901,7 @@ async function flush(S=shared){if(!S||S.busy||S.readonly||!S.pend.size)return;S.
  for(const n in groups){const b=groups[n];
   try{try{await retry(()=>chunkRef(S,n).update({b}))}catch(e){if(e.code!='invalid_argument'||(await chunkRef(S,n).get()).exists)throw e;await chunkRef(S,n).set({b})}}
   catch(e){if(e.code=='invalid_argument'||e.code=='not_granted'){S.readonly=true;say('你只能觀看，蓋的東西不會保存。請房主檢查資料庫規則')}
-   else{for(const k in b)if(!S.pend.has(+k))S.pend.set(+k,b[k]);say(e.code=='quota_exceeded'?'雲端空間滿了，請房主刪掉舊世界':'雲端存檔失敗，稍後再試')}}
+   else{for(const k in b)if(!S.pend.has(+k))S.pend.set(+k,b[k]);say(e.code=='quota_exceeded'?'雲端空間滿了，請房主刪掉舊世界':'連線中斷，稍後自動再傳')}}
   for(const k in b)S.flying.delete(+k)}
  S.busy=false}
 // 個人資料（背包、位置）：這台裝置一份，雲端私人區一份
@@ -878,7 +914,7 @@ async function enterShared(q,b){if(started||opening)return;opening=1;const label
  try{const db=await dbp,u=await userp;if(!db)throw 0;
   build(q.seed);snap=map.map(r=>r.slice());
   const S={db,id:q.id,name:q.name,uid:u.id,readonly:u.write===false,seen:new Map(),pend:new Map(),flying:new Map(),recent:new Map(),busy:false};
-  await new Promise((ok,no)=>{const to=setTimeout(()=>no(0),12000);off=db.collection('worlds/'+q.id+'/chunks').onSnapshot(s=>{applyDocs(S,s.docs);if(!s.metadata.fromCache){clearTimeout(to);ok()}},e=>{clearTimeout(to);no(e);if(shared===S)say('和雲端斷線了，請離開後重新進入')})});
+  await new Promise((ok,no)=>{const to=setTimeout(()=>no(0),12000);off=db.collection('worlds/'+q.id+'/chunks').onSnapshot(s=>{applyDocs(S,s.docs);if(!s.metadata.fromCache){clearTimeout(to);ok()}},e=>{clearTimeout(to);no(e);if(shared===S)say('連線中斷了，請離開後重新進入')})});
   S.off=off;
   let mine=get0(myKey(S),null);
   if(S.uid)try{const d=await db.doc('data/users/'+S.uid+'/'+S.id).get();if(d.exists&&(!mine||d.data().at>mine.at))mine=d.data()}catch(e){}
@@ -895,8 +931,8 @@ async function enterShared(q,b){if(started||opening)return;opening=1;const label
 async function sharedWorlds(pick){const m=page('多人世界'),info=document.createElement('div');info.className='wl';m.append(info);info.textContent='讀取中…';
  const r1=row(m),r2=row(m),go=btn(r1,'進入世界',()=>{}),mk=btn(r1,'建立新的世界',createShared),del=btn(r2,'刪除',()=>{});btn(r2,'重新整理',()=>sharedWorlds(pick));btn(r2,'返回',home0);go.disabled=mk.disabled=del.disabled=true;
  const db=await dbp,u=await userp;if(!info.isConnected)return;
- if(!db){info.textContent='還沒設定雲端：請在 index.html 的 FIREBASE_URL 填上資料庫網址';return}
- let docs;try{docs=(await retry(()=>db.collection('worlds').get())).docs}catch(e){info.textContent='讀不到世界清單，按「重新整理」再試';return}
+ if(!db){info.textContent='這個瀏覽器無法使用多人模式';return}
+ let docs;try{docs=(await retry(()=>db.collection('worlds').get())).docs}catch(e){info.textContent='連不上中繼站。請確認是用 https 的 GitHub Pages 網址打開，換手機網路或 Wi-Fi 後按「重新整理」';return}
  if(!info.isConnected)return;
  const w=docs.map(d=>({...d.data(),id:d.id})).filter(q=>typeof q.seed=='string').sort((a,b)=>(b.at||0)-(a.at||0)),o=w.find(q=>q.id===pick)||w[0];
  info.textContent='';if(!w.length)info.textContent='還沒有多人世界';
@@ -910,7 +946,7 @@ function createShared(){const m=page('建立多人世界'),n=seedBox(m,'世界�
  const b=btn(m,'建立',async()=>{b.disabled=true;const db=await dbp,u=await userp;const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q={name:n.value.trim()||me.n+'的世界',seed:i.value.trim()||String(Math.random()*1e8|0),by:me.n,uid:u.id||'',at:Date.now()};
   try{if(!db)throw 0;for(let c=0;c<CN;c++){b.textContent='建立中 '+(c+1)+'/'+CN;await retry(()=>db.doc('worlds/'+id+'/chunks/'+c).set({b:{}}))}
    await retry(()=>db.doc('worlds/'+id).set(q));if(b.isConnected)sharedWorlds(id)}
-  catch(e){b.disabled=false;b.textContent='建立失敗（檢查網址和資料庫規則）'}});
+  catch(e){b.disabled=false;b.textContent='建立失敗（檢查網路後再試）'}});
  btn(m,'取消',()=>sharedWorlds())}
 function friends(){const m=sub(),add=(txt)=>{const d=document.createElement('div');d.textContent=txt;m.append(d);return d};
  $('menu').classList.add('page');add('我的好友碼：'+me.c);const n=seedBox(m,'我的暱稱');n.value=me.n;n.onchange=()=>{me.n=n.value.trim()||'玩家';put('me',me);hello()};
