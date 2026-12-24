@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>螢礦星</title>
 <meta name="claude:search" content="螢礦星是一款原創 2D 挖礦建造沙盒遊戲。操控圓滾滾的探測機器人挖掘地下、合成道具、擊退孢子，收集藍晶點亮信標。支援觸控與鍵盤。">
 <style>
@@ -766,6 +767,8 @@ onkeyup=e=>{const k=km[e.key.toLowerCase()];if(k)keys[k]=0};
 function fit(){const r=innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches,d=document.documentElement;d.classList.toggle('rot',r);
  d.style.setProperty('--W',(r?innerHeight:innerWidth)+'px');d.style.setProperty('--H',(r?innerWidth:innerHeight)+'px')}
 addEventListener('resize',fit);fit();
+// 手機：點一下進全螢幕並固定橫向（瀏覽器不支援就照原樣）
+addEventListener('pointerup',()=>{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen&&matchMedia('(pointer:coarse)').matches)d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation.lock('landscape')).catch(()=>{})});
 let started=0,wseed='',room=null,seen={},snap=null,edits=new Map(),tick=0;
 const code=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
 const DGX=DG.map(d=>d.x);
