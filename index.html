@@ -289,9 +289,17 @@ const get=(i,j)=>i<0||i>=W||j>=H||(realm&&i>=800)?2:j<0?0:(realm||coreGen||loade
 // 中間 800 格沿用原本的產生方式；外面每 32 格一區，只由種子和位置決定，誰先走到都一樣
 const OFF=99584,CORE=800,WIDE=CORE+OFF*2,loaded=new Set();
 let coreGen=false,edge=[34,34],gseed=0,scanN=0;
-const biome=i=>((Math.floor((i-OFF)/160)%7)+7)%7,SEA=36;
+let HV=0,CB=[0,1,2,3,4],CV=400,CM=428;const BC=new Map();
+const roll=(k,n)=>{let h=code(wseed+'|'+k+'|'+n);h=Math.imul(h^h>>>15,2246822519);return((h^h>>>13)>>>0)/4294967296};
+const biome=i=>{const k=Math.floor((i-OFF)/160);if(HV<2)return((k%7)+7)%7;if(k>=0&&k<5)return CB[k];let b=BC.get(k);if(b==null){const no=k%2?[biome((k-1)*160+OFF),biome((k+1)*160+OFF)]:[],ok=[0,1,2,3,4,5,6].filter(v=>!no.includes(v));BC.set(k,b=ok[roll(k,'b')*ok.length|0])}return b},SEA=36;
 const R2=(a,b,s)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(gseed+(s|0),1274126177);h=Math.imul(h^h>>>13,1103515245);h=Math.imul(h^h>>>16,2246822519);return((h^h>>>13)>>>0)/4294967296};
-function outHeight(i){const r=i-OFF,b=biome(i),into=((r%160)+160)%160;
+function site(k){if(HV<2||(k>=0&&k<5))return{};const x0=k*160+OFF;if(biome(x0)==6)return{};return{v:roll(k,'v')<.6?x0+80:0,m:roll(k,'m')<.5?x0+135:0}}
+const onSite=i=>{const q=site(Math.floor((i-OFF)/160));return!!(q.v&&Math.abs(i-q.v)<=36||q.m&&Math.abs(i-q.m)<=8)};
+function outHeight(i){const h=rawHeight(i),q=site(Math.floor((i-OFF)/160));
+ for(const [c,w] of[[q.v,34],[q.m,7]]){if(!c)continue;const d=Math.abs(i-c)-w;if(d<10){const k=Math.max(0,d)/10;return Math.round(rawHeight(c)*(1-k)+h*k)}}return h}
+function nearTowns(){const i=p.x/S|0,k=Math.floor((i-OFF)/160),q=[k-1,k,k+1].map(site),best=(a,b)=>b&&Math.abs(b-i)<Math.abs(a-i)?b:a;
+ VIL=q.reduce((a,o)=>best(a,o.v),CV);NPC=VIL-9;MAGE=q.reduce((a,o)=>best(a,o.m),CM)}
+function rawHeight(i){const r=i-OFF,b=biome(i),into=((r%160)+160)%160;
  // 海洋：兩端是沙岸（比海面高一格），往中間越來越深
  if(b==6){const k=Math.min(into,159-into);return k<4?SEA-1:SEA+Math.min(18,(k-3)>>1)+Math.round(Math.sin(r/7)*(k>40?2:0))}
  const near=n=>n==6?SEA-1:height(r,n);let h=height(r,b);
@@ -307,13 +315,13 @@ function genChunk(c){if(loaded.has(c)||c<0||c*32>=WIDE)return;loaded.add(c);cons
  let n=0;const rnd_=()=>R2(c,++n,3),int=(a,b)=>a+(rnd_()*(b-a+1)|0);
  const inX=i=>i>=x0&&i<x1,set=(i,j,v)=>{if(inX(i)&&j>=0&&j<H&&!map[j][i])map[j][i]=v},cut=(i,j,v)=>{if(inX(i)&&j>1&&j<H-3)map[j][i]=v};
  const hollow=(ci,cj,rx,ry)=>{for(let a=-rx;a<=rx;a++)for(let b=-ry;b<=ry;b++)if((a/rx)**2+(b/ry)**2<=1)cut(ci+a,cj+b,0)};
- const surface=biome(x0)==6?1:rnd_();
+ const surface=biome(x0)==6||onSite(x0+4)||onSite(x0+16)||onSite(x0+28)?1:rnd_();
  // 地表：水池、洞口，或浮空島
  if(surface<.14){const i=x0+int(6,20),w=int(4,6);let y=0;for(let a=i-1;a<=i+w;a++)y=Math.max(y,top_[a]);
   for(let a=i;a<i+w;a++){for(let b=Math.max(0,top_[a]-9);b<y;b++)map[b][a]=0;map[y][a]=map[y+1][a]=77;map[y+2][a]=2}for(const a of[i-1,i+w])map[y][a]=map[y+1][a]=2}
  else if(surface<.34){let a=x0+16,b=top_[a];const d=rnd_()<.5?-1:1;for(let k=0;k<18;k++){for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)cut((a|0)+u,(b|0)+v,0);a+=d*.7;b+=.9}}
  // 植物
- for(let i=x0+3;i<x1-3;i+=biome(x0)==5?int(3,5):int(4,8)){const s=top_[i],b=biome(i);if(map[s][i]!=1||b==6)continue;let h=int(3,5);
+ for(let i=x0+3;i<x1-3;i+=biome(x0)==5?int(3,5):int(4,8)){const s=top_[i],b=biome(i);if(map[s][i]!=1||b==6||onSite(i))continue;let h=int(3,5);
   if(b==5){h=int(5,9);for(let k=1;k<=h;k++)set(i,s-k,3);for(let r=0;r<5;r++){const wd=[1,2,3,3,2][r];for(let d=-wd;d<=wd;d++)set(i+d,s-h-3+r,4)}continue}
   if(b==1){for(let k=1;k<=h;k++)set(i,s-k,3);if(h>3){set(i+1,s-2,3);set(i+1,s-3,3)}continue}
   if(b==3&&rnd_()<.45){for(let k=1;k<=h;k++)set(i,s-k,k>h-2?5:2);set(i+1,s-1,5);continue}
@@ -329,7 +337,8 @@ function genChunk(c){if(loaded.has(c)||c<0||c*32>=WIDE)return;loaded.add(c);cons
   else if(kind==1){for(let a=-rx-1;a<=rx+1;a++)for(let b=-6;b<=6;b++){const e=(a/(rx+1))**2+(b/6)**2;if(e>.8&&e<1.4&&rnd_()<.4&&map[cj+b]?.[ci+a]==2)cut(ci+a,cj+b,5)}}
   else if(kind==2||kind==3){const v=kind==2?77:78;for(let a=-rx-1;a<=rx+1;a++)for(let b=2;b<=6;b++){const e=(a/rx)**2+(b/6)**2;if(e<1&&b>=3)cut(ci+a,cj+b,v);else if(e<1.6&&b>=3&&!map[cj+b]?.[ci+a])cut(ci+a,cj+b,2)}}
   else{for(let a=-6;a<=6;a++)for(let b=-4;b<=1;b++)cut(ci+a,cj+b,(Math.abs(a)==6||b==-4||b==1)&&rnd_()<.85?58:0);for(const a of[-6,6])for(const b of[0,-1])cut(ci+a,cj+b,0);cut(ci,cj-3,6);for(let a=2;a<=4;a++)cut(ci+a,cj,rnd_()<.5?14:40)}}
- for(let i=x0;i<x1;i++)for(let j=0;j<H;j++)base[j][i]=snap[j][i]=map[j][i]}
+ for(let i=x0;i<x1;i++){const v=site(Math.floor((i-OFF)/160)).v;if(v&&i>=v+13&&i<=v+24){const y=top_[i];map[y][i]=63;map[y-1][i]=i<v+19?67:69}}
+  for(let i=x0;i<x1;i++)for(let j=0;j<H;j++)base[j][i]=snap[j][i]=map[j][i]}
 // 把剛產生的中間區域搬到超大地圖的正中央
 function widen(){const move=rows=>rows.map(r=>{const o={};for(let i=0;i<CORE;i++)o[i+OFF]=r[i];return o}),t0={};
  for(let i=0;i<CORE;i++)t0[i+OFF]=top_[i];edge=[top_[0],top_[CORE-1]];top_=t0;
@@ -337,14 +346,15 @@ function widen(){const move=rows=>rows.map(r=>{const o={};for(let i=0;i<CORE;i++
  loaded.clear();for(let c=OFF/32;c<(OFF+CORE)/32;c++)loaded.add(c);
  VIL+=OFF;MAGE+=OFF;NPC+=OFF;HUTS=HUTS.map(h=>h+OFF);for(const d of DG)d.x+=OFF;for(const a of animals)a.x+=OFF*S;p.x+=OFF*S}
 // 玩家周圍先產生好
-function ensureNear(){if(realm||!p)return;const list=[p,...(shared?others().map(q=>q.presence):[])];for(const q of list){const c=Math.floor(q.x/S)>>5;for(let d=-3;d<=3;d++)genChunk(c+d)}}
+function ensureNear(){if(realm||!p)return;nearTowns();const list=[p,...(shared?others().map(q=>q.presence):[])];for(const q of list){const c=Math.floor(q.x/S)>>5;for(let d=-3;d<=3;d++)genChunk(c+d)}}
 // 舊存檔的座標搬到新位置
 function migrate(o){if(o.inf)return o;o.inf=1;const sx=OFF*S,move=m=>Object.fromEntries(Object.entries(m||{}).map(([k,v])=>{const [i,j]=k.split(',');return[(+i+OFF)+(j==null?'':','+j),v]}));
  o.d=(o.d||[]).map(([k,v])=>[(k/CORE|0)*WIDE+k%CORE+OFF,v]);o.p=[o.p[0]+sx,o.p[1]];const V=o.v;
  for(const n of['crops','fur','loot','taken'])if(V[n])V[n]=move(V[n]);if(V.home)V.home={i:V.home.i+OFF,j:V.home.j};for(const a of[...(V.items||[]),...(V.animals||[])])a.x+=sx;return o}
 
 // 各地區的地形：霜原高山、赤砂丘、苔林丘陵、紫晶野、金穗台地
-function height(i,b){const a=Math.sin,base=34+a(i/41)*3;
+let HO=0;
+function height(i,b){i+=HO;const a=Math.sin,base=34+a(i/41)*3;
  if(b==5)return base-1+a(i/19)*3+a(i/6)*1.2;
  if(b==6)return 35;
  if(b==0)return base-Math.pow(Math.abs(a(i/23)),3)*17+a(i/5)*1.5;
@@ -397,8 +407,8 @@ function deepen(){
  for(const[v,min,max,n]of[[87,14,70,90],[40,20,90,60],[13,30,100,45],[14,55,120,30]])for(let k=0;k<n;k++){let[i,j]=spot(min,max);for(let m=0;m<9;m++){if(map[j]?.[i]==2)put(i,j,v);R()<.5?i+=R()<.5?-1:1:j+=R()<.5?-1:1}}}
 function gen(){
  map=Array.from({length:H},()=>Array(W).fill(0));top_=[];placeTowns();crops={};
- for(let i=0;i<W;i++){const b=i/160|0,into=i%160;let h=height(i,b);
-  if(into<16&&b>0){const k=.5+into/32;h=h*k+height(i,b-1)*(1-k)}else if(into>143&&b<4){const k=.5+(159-into)/32;h=h*k+height(i,b+1)*(1-k)}
+ for(let i=0;i<W;i++){const n=i/160|0,b=CB[n],into=i%160;let h=height(i,b);
+  if(into<16&&n>0){const k=.5+into/32;h=h*k+height(i,CB[n-1])*(1-k)}else if(into>143&&n<4){const k=.5+(159-into)/32;h=h*k+height(i,CB[n+1])*(1-k)}
   top_[i]=Math.round(h)}
 // 村莊整平
  for(let i=VIL-34;i<=VIL+34;i++)top_[i]=top_[VIL];for(const h of[...HUTS,MAGE])for(let i=h-6;i<=h+6;i++)top_[i]=top_[h];
@@ -412,7 +422,7 @@ function gen(){
  for(let i=50;i<W-50;i+=70+Math.random()*30|0){if(Math.abs(i-W/2)<45||Math.abs(i-VIL)<40||Math.abs(i-MAGE)<14||HUTS.some(h=>Math.abs(i-h)<14))continue;let a=i,b=top_[i];const d=Math.random()<.5?-1:1;
   for(let n=0;n<26;n++){for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){const X=(a|0)+u,Y=(b|0)+v;if(X>=0&&X<W&&Y<H)map[Y][X]=0}a+=d*(.5+Math.sin(n/3)*.4);b+=.8}}
  // 植物與岩柱
- for(let i=4;i<W-4;i+=(Math.random()*5|0)+((i/160|0)==2?4:6)){const b=i/160|0,s=top_[i];if(!map[s][i]||Math.abs(i-VIL)<38||Math.abs(i-MAGE)<9||HUTS.some(h=>Math.abs(i-h)<7))continue;let h=3+Math.random()*3|0;
+ for(let i=4;i<W-4;i+=(Math.random()*5|0)+(CB[i/160|0]==2?4:6)){const b=CB[i/160|0],s=top_[i];if(!map[s][i]||Math.abs(i-VIL)<38||Math.abs(i-MAGE)<9||HUTS.some(h=>Math.abs(i-h)<7))continue;let h=3+Math.random()*3|0;
   if(b==1){ if(Math.random()<.5){for(let k=1;k<=h;k++)set(i,s-k,3);if(h>3){set(i+1,s-2,3);set(i+1,s-3,3)}}else{for(let k=1;k<=h;k++){set(i,s-k,2);if(k<h-1)set(i+1,s-k,2)}}continue}
   if(b==3&&Math.random()<.45){for(let k=1;k<=h;k++)set(i,s-k,k>h-2?5:2);set(i+1,s-1,5);continue}
   if(b==4&&Math.random()<.4)continue;
@@ -762,7 +772,7 @@ function ignite(i,j){const seen=new Set(),q=[[i,j]];
  while(q.length){const[a,b]=q.pop(),v=get(a,b),k=a+','+b;if(v==140||seen.has(k))continue;if(v||seen.size>=12||a<1||a>=W-1||b<1||b>=H-1)return false;seen.add(k);q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}
  if(seen.size<2)return false;for(const k of seen){const[a,b]=k.split(',').map(Number);map[b][a]=142}say('幽焰門點燃了，走進去看看');return true}
 let realm=0,RM=null,OW=null;
-function realmMake(){let a=code(wid+'f');const r=()=>{a=a+0x6D2B79F5|0;let v=Math.imul(a^a>>>15,1|a);v=v+Math.imul(v^v>>>7,61|v)^v;return((v^v>>>14)>>>0)/4294967296};
+function realmMake(){let a=code((get0('f:'+wid,[]).length?wid:wseed)+'f');const r=()=>{a=a+0x6D2B79F5|0;let v=Math.imul(a^a>>>15,1|a);v=v+Math.imul(v^v>>>7,61|v)^v;return((v^v>>>14)>>>0)/4294967296};
  const m=Array.from({length:H},()=>Array(800).fill(143));
  for(let i=1;i<799;i++){const roof=Math.round(72+Math.sin(i/13)*5+Math.sin(i/4)*2),fl=Math.round(98+Math.sin(i/17)*4+Math.sin(i/5)),lake=Math.sin(i/23)>.72&&Math.abs(i-400)>25;
   for(let j=roof;j<(lake?104:fl);j++)m[j][i]=0;if(lake){for(let j=100;j<104;j++)m[j][i]=78}else{m[fl][i]=m[fl+1][i]=144}
@@ -1113,7 +1123,7 @@ function placeTowns(){const used=[],pick=r=>{for(let n=0;n<999;n++){const c=r+6+
  VIL=pick(36)||400;
  for(let n=0;n<99;n++){const xs=[];for(let k=0;k<999&&xs.length<5;k++){const a=8+Math.random()*(W-48)|0;
   if(xs.some(b=>Math.abs(a-b)<44)||(a-12<VIL+36&&a+34>VIL-36)||Math.abs(a+15-W/2)<30)continue;xs.push(a)}
-  if(xs.length==5){DG.forEach((d,m)=>{d.x=xs[m];d.place=BN[(d.x+15)/160|0]});break}}NPC=VIL-9;MAGE=pick(8)||VIL+28;HUTS=[];for(let n=3+(Math.random()*4|0);n--;){const h=pick(8);if(h)HUTS.push(h)}}
+  if(xs.length==5){DG.forEach((d,m)=>{d.x=xs[m];d.place=BN[CB[(d.x+15)/160|0]]});break}}NPC=VIL-9;MAGE=pick(8)||VIL+28;HUTS=[];for(let n=3+(Math.random()*4|0);n--;){const h=pick(8);if(h)HUTS.push(h)}}
 const nearCol=(i,r)=>Math.abs(p.x-(i+.5)*S)<S*r&&Math.abs(p.y/S-top_[i])<3;
 function wizardHouses(){
  const q=(f,a,b,w,h)=>{x.fillStyle=f;x.fillRect(a,b,w,h)},tri=(f,a,b,w,h)=>{x.fillStyle=f;x.beginPath();x.moveTo(a-w/2,b);x.lineTo(a,b-h);x.lineTo(a+w/2,b);x.fill()},label=(s,a,b)=>{x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';x.fillText(s,a,b)};
@@ -1228,12 +1238,12 @@ addEventListener('pointerup',()=>{const d=document.documentElement;if($('menu').
 let started=0,wseed='',room=null,seen={},snap=null,edits=new Map(),tick=0;
 const code=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
 const DGX=DG.map(d=>d.x);
-function build(sd,deep){if(realm)leave();RM=null;DG.forEach((d,n)=>d.x=DGX[n]);t=0;wseed=sd;let a=code(wseed);const R=Math.random;
+function build(sd,deep,hv){if(realm)leave();RM=null;DG.forEach((d,n)=>d.x=DGX[n]);t=0;wseed=sd;let a=code(wseed);HO=hv?code(wseed+'h')%100000:0;HV=+hv||0;BC.clear();CB=[0,1,2,3,4,5];if(HV>=2)for(let n=5;n;n--){const m=roll(n,'c')*(n+1)|0;[CB[n],CB[m]]=[CB[m],CB[n]]}const R=Math.random;
  Math.random=()=>{a=a+0x6D2B79F5|0;let v=Math.imul(a^a>>>15,1|a);v=v+Math.imul(v^v>>>7,61|v)^v;return((v^v>>>14)>>>0)/4294967296};
  W=CORE;coreGen=true;
- try{gen();for(let n=0;n<700;n++){const i=1+Math.random()*(W-3)|0,j=top_[i]+4+Math.random()*(H-top_[i]-6)|0;for(const [a,b] of[[0,0],[1,0],[0,1],[1,1]])if(j+b<H-1&&map[j+b][i+a]==2&&Math.random()<.8)map[j+b][i+a]=87}if(deep)deepen();widen()}finally{Math.random=R;coreGen=false;W=WIDE}
+ try{gen();for(let n=0;n<700;n++){const i=1+Math.random()*(W-3)|0,j=top_[i]+4+Math.random()*(H-top_[i]-6)|0;for(const [a,b] of[[0,0],[1,0],[0,1],[1,1]])if(j+b<H-1&&map[j+b][i+a]==2&&Math.random()<.8)map[j+b][i+a]=87}if(deep)deepen();widen();CV=VIL;CM=MAGE}finally{Math.random=R;coreGen=false;W=WIDE}
 }
-function start(sd,id){if(started)return;shared=null;const seed=sd||String(Math.random()*1e8|0),key=id||seed,old=get0('w:'+key,null),rec=list().find(o=>o.id===key),deep=old?!!get0('deep:'+key,0):true;if(!old)put('deep:'+key,1);setMod(rec?rec.m:menuMod);build(seed,deep);wid=id||wseed;if(old)load(old);$('menu').hidden=true;started=1;save();ui()}
+function start(sd,id){if(started)return;shared=null;const seed=sd||String(Math.random()*1e8|0),key=id||seed,old=get0('w:'+key,null),rec=list().find(o=>o.id===key),deep=old?!!get0('deep:'+key,0):true;if(!old){put('deep:'+key,1);put('hv:'+key,2)}setMod(rec?rec.m:menuMod);build(seed,deep,get0('hv:'+key,0));wid=id||wseed;if(old)load(old);$('menu').hidden=true;started=1;save();ui()}
 const get0=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let base=null,wid='';
 const list=()=>{const w=get0('worlds',[]);try{for(const k of Object.keys(localStorage))if(k.startsWith('w:')&&!w.some(o=>o.id===k.slice(2)))w.push({id:k.slice(2),name:k.slice(2),seed:k.slice(2),time:0})}catch(e){}put('worlds',w);return w};
@@ -1290,7 +1300,7 @@ function cloudSave(S=shared){if(!S||!S.uid||S.readonly||!S.mine||S.mine.s===S.se
 function closeShared(){const S=shared;collect();cloudSave(S);clearInterval(S.timer);clearInterval(S.cloud);const done=async()=>{for(let n=0;n<20&&(S.busy||S.pend.size)&&!S.readonly;n++){await flush(S);await wait(300)}S.off()};shared=null;done()}
 async function enterShared(q,b){if(started||opening)return;opening=1;const label=b.textContent;b.disabled=true;b.textContent='讀取世界中…';let off=null;
  try{const db=await dbp,u=await userp;if(!db)throw 0;
-  setMod(q.m);build(q.seed);
+  setMod(q.m);build(q.seed,false,q.h);
   const S={db,id:q.id,name:q.name,uid:u.id,readonly:u.write===false,seen:new Map(),pend:new Map(),flying:new Map(),recent:new Map(),busy:false};
   await new Promise((ok,no)=>{const to=setTimeout(()=>no(0),12000);off=db.collection('worlds/'+q.id+'/chunks').onSnapshot(s=>{applyDocs(S,s.docs);if(!s.metadata.fromCache){clearTimeout(to);ok()}},e=>{clearTimeout(to);no(e);if(shared===S)say('連線中斷了，請離開後重新進入')})});
   S.off=off;
@@ -1327,9 +1337,10 @@ async function sharedWorlds(pick){const m=page('多人世界'),info=document.cre
  del.disabled=!o||!(u.owner||(u.id&&o.uid===u.id));let sure=0;
  del.onclick=async()=>{if(!sure++){del.textContent='再按一次刪除';return}del.disabled=go.disabled=true;
   try{await retry(()=>db.doc('worlds/'+o.id).delete());}catch(e){}sharedWorlds()}}
-function createShared(){const m=page('建立多人世界'),n=seedBox(m,'世界名稱');
- const b=btn(m,'建立',async()=>{b.disabled=true;const db=await dbp,u=await userp;const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q={name:n.value.trim()||me.n+'的世界',seed:'',by:me.n,uid:u.id||'',at:Date.now(),m:menuMod};
-  try{if(!db)throw 0;const used=new Set((await db.collection('worlds').get()).docs.map(d=>d.data().seed));do q.seed=String(100000+Math.random()*900000|0);while(used.has(q.seed));
+function createShared(){const m=page('建立多人世界'),n=seedBox(m,'世界名稱'),sc=seedBox(m,'種子碼（空白＝隨機）');
+ const b=btn(m,'建立',async()=>{b.disabled=true;const db=await dbp,u=await userp;const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q={name:n.value.trim()||me.n+'的世界',seed:'',by:me.n,h:2,uid:u.id||'',at:Date.now(),m:menuMod};
+  try{if(!db)throw 0;const used=new Set((await db.collection('worlds').get()).docs.map(d=>d.data().seed));const own=sc.value.trim();if(own&&used.has(own)){b.disabled=false;b.textContent='這個種子碼有人用了，換一個再按';return}
+   if(own)q.seed=own;else do q.seed=String(100000+Math.random()*900000|0);while(used.has(q.seed));
    await retry(()=>db.doc('worlds/'+id).set(q));remember(id);if(b.isConnected)sharedWorlds(id)}
   catch(e){b.disabled=false;b.textContent='建立失敗（檢查網路後再試）'}});
  btn(m,'取消',()=>sharedWorlds())}
