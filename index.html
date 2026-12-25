@@ -245,6 +245,7 @@ TX[58]=cv(13,R=>{R('#b5523c',0,0,13,13);for(const y of[3,7,11])R('#e8c8b0',0,y,1
 TX[59]=cv(13,R=>{for(const a of[1,6,11])R('#c9955f',a,3,2,10);R('#8d5f36',0,5,13,2);R('#8d5f36',0,9,13,2)});
 TX[86]=cv(13,R=>{R('#8d5f36',0,0,4,13);R('#c9955f',1,1,2,11);R('#ffd166',2,7,1,2)});
 TX[87]=ore('#14121c','#35313f','#6d6880');TX[88]=cv(13,R=>{R('#14121c',3,3,8,8);R('#35313f',4,4,5,4);R('#8b86a0',5,4,2,2)});TX[89]=cv(13,R=>{R('#8d5f36',5,6,3,7);R('#ff7b3a',4,2,5,5);R('#ffe066',5,3,3,3)});
+TX[92]=cv(13,R=>{R('#5a3b22',1,3,11,10);R('#b9793f',2,4,9,3);R('#a0652f',2,8,9,4);R('#ffd166',6,6,2,3)});
 TX[82]=cv(13,R=>{for(const [a,b,w,h] of[[3,2,6,2],[2,3,2,5],[8,3,2,5],[3,7,6,2],[7,8,2,2],[8,9,2,2],[9,10,3,2]])R('#c9955f',a,b,w,h)});
 TX[83]=cv(13,R=>{for(const a of[0,11])R('#8d5f36',a,2,2,11);for(const y of[4,9])R('#c9955f',2,y,9,2);R('#e2b47c',5,4,3,7)});
 TX[84]=cv(13,R=>{for(const a of[0,11]){R('#8d5f36',a,2,2,11);R('#c9955f',a?9:2,4,2,2);R('#c9955f',a?9:2,9,2,2)}});
@@ -280,10 +281,10 @@ const LEAF=[['#3f8f86','#2b6a68','#dff6ff'],['#d98a3d','#a86428','#ffd28a'],['#d
 SOILS.forEach((id,n)=>{TX[id]=cv(13,(R,g)=>{g.drawImage(SOIL[n],0,0,13,13);R(BIO[n],0,0,13,4);for(let a=1;a<13;a+=3)R(BIO[n],a,4,2,1+a%2)});
  if(LEAVES[n])TX[LEAVES[n]]=cv(13,R=>{const T=LEAF[n];R(T[0],1,1,11,11);R(T[0],0,3,13,7);R(T[2],3,1,6,2);R(T[1],2,10,9,2);for(const[a,b]of[[3,5],[8,4],[6,8]])R(T[2],a,b,2,2)})})
 for(const k of[196,197,198])TX[k]=cv(13,(R,g)=>{g.drawImage(TX[2],0,0,13,13);R(TINT[k],0,0,13,13)});
-const NAME={191:'森林土',192:'海沙',193:'森林葉',181:'霜土',182:'赤砂土',184:'紫晶土',185:'金穗土',186:'霜葉',187:'橘葉',188:'粉葉',189:'紫葉',190:'黃綠葉',196:'青岩',197:'褐岩',198:'紅岩',1:'苔土',2:'岩',3:'菇木',5:'藍晶',6:'燈',8:'木板',9:'工作台',10:'頭燈盔',11:'護甲殼',12:'彈簧靴',13:'赤礦',14:'星金礦',15:'赤錠',16:'金錠',17:'熔爐',19:'木劍',20:'岩劍',21:'赤鋼劍',23:'膠菇王冠',24:'巨獸之角',25:'菇后孢囊',26:'晶刺核心',27:'霜冠碎片',28:'魔杖',29:'魔法書',40:'鐵礦',42:'鐵錠',43:'鐵頭盔',44:'鐵甲',45:'鐵靴',46:'鐵劍',47:'金甲',48:'藍晶劍',49:'床',50:'生肉',54:'烤肉',55:'皮甲',56:'緩降鞋',95:'皮褲',96:'鐵褲',57:'玻璃',58:'磚塊',59:'木柵欄',82:'拴繩',85:'藍晶錠',87:'煤礦',88:'煤炭',89:'火把',83:'木柵門',84:'開著的木柵門',60:'花盆',61:'木門',86:'開著的木門',62:'鋤頭',64:'小麥種子',65:'蘿蔔種子',70:'小麥',71:'胡蘿蔔',72:'麵包',73:'空桶',74:'水桶',75:'牛奶桶',76:'岩漿桶',79:'梯子',80:'樓梯',51:'羽毛',52:'羊毛',53:'皮革',143:'焦岩',144:'灰燼土',150:'熔火頭盔',151:'熔火胸甲',152:'熔火護腿',153:'熔火戰靴',140:'黑曜石',141:'打火石',142:'幽焰門',130:'彈膠戒',131:'巨獸護盾',132:'菇后提燈',133:'晶刺大劍',134:'霜冠披風',120:'石磚地板',121:'木地板',100:'金頭盔',101:'金褲',102:'金靴',103:'金劍',104:'藍晶頭盔',105:'藍晶甲',106:'藍晶褲',107:'藍晶靴',108:'星羽翼',109:'守護符',110:'回春戒'};
+const NAME={191:'森林土',192:'海沙',193:'森林葉',181:'霜土',182:'赤砂土',184:'紫晶土',185:'金穗土',186:'霜葉',187:'橘葉',188:'粉葉',189:'紫葉',190:'黃綠葉',196:'青岩',197:'褐岩',198:'紅岩',1:'苔土',2:'岩',3:'菇木',5:'藍晶',6:'燈',8:'木板',9:'工作台',10:'頭燈盔',11:'護甲殼',12:'彈簧靴',13:'赤礦',14:'星金礦',15:'赤錠',16:'金錠',17:'熔爐',19:'木劍',20:'岩劍',21:'赤鋼劍',23:'膠菇王冠',24:'巨獸之角',25:'菇后孢囊',26:'晶刺核心',27:'霜冠碎片',28:'魔杖',29:'魔法書',40:'鐵礦',42:'鐵錠',43:'鐵頭盔',44:'鐵甲',45:'鐵靴',46:'鐵劍',47:'金甲',48:'藍晶劍',49:'床',50:'生肉',54:'烤肉',55:'皮甲',56:'緩降鞋',95:'皮褲',96:'鐵褲',57:'玻璃',58:'磚塊',59:'木柵欄',82:'拴繩',85:'藍晶錠',87:'煤礦',88:'煤炭',89:'火把',92:'箱子',83:'木柵門',84:'開著的木柵門',60:'花盆',61:'木門',86:'開著的木門',62:'鋤頭',64:'小麥種子',65:'蘿蔔種子',70:'小麥',71:'胡蘿蔔',72:'麵包',73:'空桶',74:'水桶',75:'牛奶桶',76:'岩漿桶',79:'梯子',80:'樓梯',51:'羽毛',52:'羊毛',53:'皮革',143:'焦岩',144:'灰燼土',150:'熔火頭盔',151:'熔火胸甲',152:'熔火護腿',153:'熔火戰靴',140:'黑曜石',141:'打火石',142:'幽焰門',130:'彈膠戒',131:'巨獸護盾',132:'菇后提燈',133:'晶刺大劍',134:'霜冠披風',120:'石磚地板',121:'木地板',100:'金頭盔',101:'金褲',102:'金靴',103:'金劍',104:'藍晶頭盔',105:'藍晶甲',106:'藍晶褲',107:'藍晶靴',108:'星羽翼',109:'守護符',110:'回春戒'};
 const ITEM={king:23,worm:24,queen:25,golem:26,frost:27},BY=k=>Object.keys(ITEM).find(n=>ITEM[n]==k);
 const ATK={133:9,103:5,19:2,20:3,21:4,46:4,48:6},SLOT={150:0,151:1,152:4,153:2,130:5,131:5,132:5,133:3,134:5,100:0,101:4,102:2,103:3,104:0,105:1,106:4,107:2,108:5,109:5,110:5,10:0,11:1,12:2,19:3,20:3,21:3,43:0,44:1,45:2,46:3,47:1,48:3,55:1,56:2,95:4,96:4},slotOf=k=>SLOT[k];
-let map,top_,bag,sel,hp,p,foes,cam={x:0,y:0},keys={},ptr=null,dig=0,digAt='',drill,t=0,won,grid=[],cool=0,eq=[0,0,0,0,0,0],hits=0,legs=0,mhp=5,beat={},shots=[],coins=10,nearAct=null,mp=100,spell='bolt',known=['bolt'],mag=[],fx=[],hutAt={},slots=Array(35).fill(0),st='',hold=0,book=0,fur={},fk='',drag=null;
+let map,top_,bag,sel,hp,p,foes,cam={x:0,y:0},keys={},ptr=null,dig=0,digAt='',drill,t=0,won,grid=[],cool=0,eq=[0,0,0,0,0,0],hits=0,legs=0,mhp=5,beat={},shots=[],coins=10,nearAct=null,mp=100,spell='bolt',known=['bolt'],mag=[],fx=[],hutAt={},slots=Array(35).fill(0),st='',hold=0,book=0,fur={},chest={},fk='',drag=null;
 const get=(i,j)=>i<0||i>=W||j>=H||(realm&&i>=800)?2:j<0?0:(realm||coreGen||loaded.has(i>>5)||genChunk(i>>5),map[j][i]);
 // ===== 無限地圖：出生點附近是原本的世界，往外走到哪、產生到哪 =====
 // 中間 800 格沿用原本的產生方式；外面每 32 格一區，只由種子和位置決定，誰先走到都一樣
@@ -434,7 +435,7 @@ function gen(){
  for(let i=30;i<W-30;i+=45+Math.random()*30|0){if(Math.abs(i-W/2)<25)continue;const r=4+Math.random()*4|0;let hi=H;for(let d=-r;d<=r;d++)hi=Math.min(hi,top_[i+d]);const y=hi-11;if(y<4)continue;
   for(let d=-r;d<=r;d++){const th=Math.round((1-d*d/(r*r+1))*4)+1;for(let k=0;k<th;k++)set(i+d,y+k,k<2?1:Math.random()<.12?5:2)}}
  extras();buildDungeons();
- stand='';stopT=rush=0;cds=[0,0,0,0];past=[];bag={...Object.fromEntries([...HUE,...JIDS,BOAT].map(k=>[k,0])),143:0,144:0,150:0,151:0,152:0,153:0,140:0,141:0,130:0,131:0,132:0,133:0,134:0,120:0,121:0,100:0,101:0,102:0,103:0,104:0,105:0,106:0,107:0,108:0,109:0,110:0,95:0,96:0,82:0,83:0,85:0,88:0,89:0,1:0,2:0,3:0,5:0,6:0,8:0,9:0,10:0,11:0,12:0,13:0,14:0,15:0,16:0,17:0,19:0,20:0,21:0,23:0,24:0,25:0,26:0,27:0,28:0,29:0,40:0,42:0,43:0,44:0,45:0,46:0,47:0,48:0,49:0,50:0,54:0,55:0,56:0,57:0,58:0,59:0,60:0,61:0,62:0,64:0,65:0,70:0,71:0,72:0,73:0,74:0,75:0,76:0,79:0,80:0,95:0,96:0,51:0,52:0,53:0};home=null;inside=null;items=[];taken={};loot={};eq=[0,0,0,0,0,0];grid=[];sel=0;hp=mhp=5;beat={};pend=null;fillBooks();shots=[];coins=10;mp=100;spell='bolt';known=['bolt'];mag=[];fx=[];hutAt={};drill=1;slots=Array(35).fill(0);fur={};foes=[];won=0;food=10;spawn();addAnimals();ui()}
+ stand='';stopT=rush=0;cds=[0,0,0,0];past=[];bag={92:0,...Object.fromEntries([...HUE,...JIDS,BOAT].map(k=>[k,0])),143:0,144:0,150:0,151:0,152:0,153:0,140:0,141:0,130:0,131:0,132:0,133:0,134:0,120:0,121:0,100:0,101:0,102:0,103:0,104:0,105:0,106:0,107:0,108:0,109:0,110:0,95:0,96:0,82:0,83:0,85:0,88:0,89:0,1:0,2:0,3:0,5:0,6:0,8:0,9:0,10:0,11:0,12:0,13:0,14:0,15:0,16:0,17:0,19:0,20:0,21:0,23:0,24:0,25:0,26:0,27:0,28:0,29:0,40:0,42:0,43:0,44:0,45:0,46:0,47:0,48:0,49:0,50:0,54:0,55:0,56:0,57:0,58:0,59:0,60:0,61:0,62:0,64:0,65:0,70:0,71:0,72:0,73:0,74:0,75:0,76:0,79:0,80:0,95:0,96:0,51:0,52:0,53:0};home=null;inside=null;items=[];taken={};loot={};eq=[0,0,0,0,0,0];grid=[];sel=0;hp=mhp=5;beat={};pend=null;fillBooks();shots=[];coins=10;mp=100;spell='bolt';known=['bolt'];mag=[];fx=[];hutAt={};drill=1;slots=Array(35).fill(0);fur={};chest={};foes=[];won=0;food=10;spawn();addAnimals();ui()}
 let crops={},taken={},food=10,home=null,inside=null,loot={},animals=[];
 function spawn(){const b=home&&get(home.i,home.j)==49;p={x:b?(home.i+.5)*S:W/2*S,y:b?(home.j+1)*S-11:(top_[W/2]-9)*S,vx:0,vy:0,g:0,f:1,inv:90};inside=null}
 function setHome(i,j){home={i,j};say('已記錄復活點')}
@@ -490,6 +491,7 @@ const R=[[{3:1},'木板 ×4',()=>bag[8]+=4],
  [{88:1,8:1},'火把 ×4',()=>bag[89]+=4],
  [{8:2,3:2},'木柵門',()=>bag[83]+=1],
  [{52:2,53:1},'拴繩 ×2',()=>bag[82]+=2],
+ [{8:5},'箱子',()=>bag[92]+=1],
  [{8:6},'木門',()=>bag[61]+=1],
  [{8:2,2:1},'鋤頭',()=>bag[62]+=1],
  [{70:3},'麵包',()=>bag[72]+=1],
@@ -613,7 +615,7 @@ function move(a,i,b,j){
  else if(a=='g'){const k=grid[i];if(b=='g'){grid[i]=grid[j];grid[j]=k}else delete grid[i]}
  else if(a=='e'){const k=eq[i];if(b=='p'){unwear(i);settle(k,j)}}
  else if(b=='p'){const k=back(furnace(),a);settle(k,j)}}
-const OUT={'青岩全部換回岩':2,'褐岩全部換回岩':2,'紅岩全部換回岩':2,'膠菇王冠':23,'巨獸之角':24,'菇后孢囊':25,'晶刺核心':26,'霜冠碎片':27,'木板 ×4':8,'工作台':9,'燈 ×2':6,'頭燈盔':10,'護甲殼':11,'彈簧靴':12,'熔爐':17,'木劍':19,'岩劍':20,'赤鋼劍':21,'魔杖':28,'鐵頭盔':43,'鐵甲':44,'鐵靴':45,'鐵劍':46,'金甲':47,'藍晶劍':48,'床':49,'皮甲':55,'緩降鞋':56,'皮褲':95,'鐵褲':96,'打火石':141,'石磚地板 ×4':120,'木地板 ×4':121,'金頭盔':100,'金褲':101,'金靴':102,'金劍':103,'藍晶頭盔':104,'藍晶甲':105,'藍晶褲':106,'藍晶靴':107,'星羽翼':108,'守護符':109,'回春戒':110,'梯子':79,'樓梯':80,'玻璃':57,'磚塊':58,'木柵欄':59,'木柵門':83,'火把 ×4':89,'拴繩 ×2':82,'花盆':60,'木門':61,'鋤頭':62,'麵包':72,'空桶':73};
+const OUT={'青岩全部換回岩':2,'褐岩全部換回岩':2,'紅岩全部換回岩':2,'膠菇王冠':23,'巨獸之角':24,'菇后孢囊':25,'晶刺核心':26,'霜冠碎片':27,'木板 ×4':8,'工作台':9,'燈 ×2':6,'頭燈盔':10,'護甲殼':11,'彈簧靴':12,'熔爐':17,'木劍':19,'岩劍':20,'赤鋼劍':21,'魔杖':28,'鐵頭盔':43,'鐵甲':44,'鐵靴':45,'鐵劍':46,'金甲':47,'藍晶劍':48,'床':49,'皮甲':55,'緩降鞋':56,'皮褲':95,'鐵褲':96,'打火石':141,'石磚地板 ×4':120,'木地板 ×4':121,'金頭盔':100,'金褲':101,'金靴':102,'金劍':103,'藍晶頭盔':104,'藍晶甲':105,'藍晶褲':106,'藍晶靴':107,'星羽翼':108,'守護符':109,'回春戒':110,'梯子':79,'樓梯':80,'玻璃':57,'磚塊':58,'木柵欄':59,'木柵門':83,'火把 ×4':89,'箱子':92,'拴繩 ×2':82,'花盆':60,'木門':61,'鋤頭':62,'麵包':72,'空桶':73};
 // 合成表：點一下配方，自動把材料擺進合成格
 function recipeList(par,big){
  const list=box(par,'recipes');
@@ -706,7 +708,7 @@ function drop(e,cancel){if(!drag||e.pointerId!=drag.id)return;const d=drag;drag=
 addEventListener('pointerup',e=>drop(e));
 addEventListener('pointercancel',e=>drop(e,1));
 $('open').onclick=()=>{st='';book=0;grid=[];hold=0;$('inv').hidden=false;ui()};
-const solid=v=>v&&v!=3&&BASE(v)!=4&&v!=6&&v!=9&&v!=17&&v!=31&&v!=32&&v!=49&&v!=83&&v!=84&&v!=86&&v!=89&&!(v>=59&&v<=61)&&!(v>=66&&v<=69)&&v!=77&&v!=78&&v!=79&&v!=142&&!(v>=145&&v<=148);
+const solid=v=>v&&v!=3&&BASE(v)!=4&&v!=6&&v!=9&&v!=17&&v!=31&&v!=32&&v!=49&&v!=83&&v!=84&&v!=86&&v!=89&&v!=92&&!(v>=59&&v<=61)&&!(v>=66&&v<=69)&&v!=77&&v!=78&&v!=79&&v!=142&&!(v>=145&&v<=148);
 function hit(a,b,w=9,h=10,mob){for(let i=Math.floor((a-w)/S);i<=Math.floor((a+w)/S);i++)for(let j=Math.floor((b-h)/S);j<=Math.floor((b+h)/S);j++){const v=get(i,j);if(solid(v)||bar(v)||mob&&(bar(get(i,j+1))||bar(get(i,j+2))))return true}return false}
 // 樹葉：只能從上面踩上去，從下面可以穿過
 function leaf(a,b,w,h){const j=Math.floor((b+h)/S);if(j==Math.floor((b-1+h)/S))return false;for(let i=Math.floor((a-w)/S);i<=Math.floor((a+w)/S);i++)if(BASE(get(i,j))==4||get(i,j)==31)return true;return false}
@@ -837,7 +839,7 @@ function mine(i,j){
  const v=get(i,j);if(!v||v==30||v==31||v==32||v==77||v==78||v==142||(v>=145&&v<=148)||i<0||i>=W||j<0||j>=H){dig=0;return}
  if(digAt!=i+','+j){digAt=i+','+j;dig=0}
  dig+=drill;
- if(dig>({1:14,2:30,3:20,4:6,5:36,6:6,13:40,14:50,40:40,87:30,89:4,17:30,18:20,49:20,140:90}[BASE(v)]||20)){map[j][i]=0;dig=0;const f=fur[i+','+j];if(f){for(const z of['in','fuel','out'])if(f[z])spill(i,j,f[z].k,f[z].n);delete fur[i+','+j];ui()}const drop={63:{1:1},66:{64:1},68:{65:1},67:{70:1,64:2},69:{71:2,65:1}}[v];if(drop){for(const k in drop)spill(i,j,+k,drop[k]);return}
+ if(dig>({1:14,2:30,3:20,4:6,5:36,6:6,13:40,14:50,40:40,87:30,89:4,17:30,18:20,49:20,140:90}[BASE(v)]||20)){map[j][i]=0;dig=0;const f=fur[i+','+j];if(f){for(const z of['in','fuel','out'])if(f[z])spill(i,j,f[z].k,f[z].n);delete fur[i+','+j];ui()}if(v==92){const key=chestKey(i,j);for(const k in chest[key])spill(i,j,+k,chest[key][k]);delete chest[key]}const drop={63:{1:1},66:{64:1},68:{65:1},67:{70:1,64:2},69:{71:2,65:1}}[v];if(drop){for(const k in drop)spill(i,j,+k,drop[k]);return}
   // 天然方塊：依照畫面上看到的顏色決定拿到哪一種
   const hued=v==1?itemOf(SOILS[biome(i)]):v==2?stoneAt(i,j):v==4?LEAVES[biome(i)]??4:itemOf(v);
   if(BASE(v)==1&&Math.random()<.35){const k=Math.random()<.7?64:65;spill(i,j,hued);spill(i,j,k);return}
@@ -850,10 +852,10 @@ function place(tap){
  if(tap){const v=get(i,j);if((v==67||v==69)&&Math.hypot(wx-p.x,wy-p.y)<=S*5){picked=ptr.id;reap(i,j);return}}
  if(realm&&tap&&get(i,j)>=145&&get(i,j)<=148)return summonF(get(i,j)-145);
  if(!sel){if(tap&&!get(i,j))say('先在快捷欄點一個方塊');return}
- if((sel>9&&!HUE.includes(sel)&&sel!=13&&sel!=14&&sel!=17&&sel!=40&&sel!=49&&!(sel>=57&&sel<=61)&&sel!=79&&sel!=80&&sel!=83&&sel!=89&&sel!=120&&sel!=121&&sel!=140&&sel!=141&&sel!=143&&sel!=144)||!(bag[sel]>0)||i<0||i>=W||j<0||j>=H)return;
+ if([62,64,65,73,74,76,141].includes(sel)){if(tap){if((sel==64||sel==65)&&get(i,j)==63)j--;useTool(i,j,Math.hypot(wx-p.x,wy-p.y))}return}
+ if((sel>9&&sel!=92&&!HUE.includes(sel)&&sel!=13&&sel!=14&&sel!=17&&sel!=40&&sel!=49&&!(sel>=57&&sel<=61)&&sel!=79&&sel!=80&&sel!=83&&sel!=89&&sel!=120&&sel!=121&&sel!=140&&sel!=141&&sel!=143&&sel!=144)||!(bag[sel]>0)||i<0||i>=W||j<0||j>=H)return;
  if(p.up)return;
- if([62,64,65,73,74,76,141].includes(sel)){if(tap)useTool(i,j,Math.hypot(wx-p.x,wy-p.y));return}
- if(map[j][i]&&solid(map[j][i])&&Math.abs((i+.5)*S-p.x)<S/2+9&&j==Math.floor((p.y+11)/S))j--;
+  if(map[j][i]&&solid(map[j][i])&&Math.abs((i+.5)*S-p.x)<S/2+9&&j==Math.floor((p.y+11)/S))j--;
  if(map[j][i])return no('這格已經有東西');
  if(Math.hypot(wx-p.x,wy-p.y)>S*7)return no('太遠了，靠近一點');
  let lift=0;if(Math.abs((i+.5)*S-p.x)<S/2+9&&Math.abs((j+.5)*S-p.y)<S/2+10){const ny=j*S-11;if(!solid(sel==3?18:placeId(sel))||j!=Math.floor((p.y+10)/S)||hit(p.x,ny))return no('不能放在自己身上');lift=ny}
@@ -927,6 +929,16 @@ function dungeonStep(){const d=inDungeon();
  DG.forEach((d2,n)=>{if(d2.on&&!foes.some(e=>e.d==n+1)){d2.clear[d2.on-1]=1;d2.on=0;if(d2.clear.every(Boolean)){d2.done=1;say('六層全清！寶箱在最底層左邊')}else say('這層清完了，繼續往下找缺口')}})}
 // 畫面下方的互動按鈕：商人、寶箱、召喚
 const CN_A=['雞','羊','豬','牛'];
+const chestKey=(i,j)=>(realm?'r':'')+i+','+j;
+function closeChest(){$('chest')?.remove()}
+function openChest2(i,j){closeChest();const key=chestKey(i,j),box=chest[key]||(chest[key]={}),d=document.createElement('div');d.id='chest';
+ d.style.cssText='position:fixed;inset:8% 5%;z-index:30;overflow:auto;background:#241a3d;color:#fff;border:2px solid #b9793f;border-radius:12px;padding:12px';
+ const add=(text,fn,to=d)=>{const b=document.createElement('button');b.textContent=text;b.style.margin='4px';b.onclick=fn;to.append(b)},title=s=>{const h=document.createElement('div');h.textContent=s;h.style.margin='8px 0 2px';d.append(h)};
+ const move=(from,to,k,n)=>{if(map[j][i]!=92)return closeChest();from[k]-=n;to[k]=(to[k]||0)+n;if(from===box&&!box[k])delete box[k];if(!(bag[sel]>0))sel=0;ui();openChest2(i,j)};
+ add('✕ 關閉',closeChest);
+ title('箱子（點一下全部拿出）');for(const k in box)if(box[k]>0)add(NAME[k]+' ×'+box[k],()=>move(box,bag,k,box[k]));
+ title('背包（點一下全部放入）');for(const k in bag)if(bag[k]>0&&NAME[k])add(NAME[k]+' ×'+bag[k],()=>move(bag,box,k,bag[k]));
+ document.body.append(d)}
 function farm(){const pi=Math.floor(p.x/S),pj=Math.floor(p.y/S);
  const close=animals.filter(a=>Math.abs(a.x-p.x)<52&&Math.abs(a.y-p.y)<36).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));
  const host=(label,fn)=>[label,()=>{if(shared&&!isHost)return say('多人世界中只有房主能餵食和拴繩');fn()}];
@@ -941,7 +953,7 @@ function farm(){const pi=Math.floor(p.x/S),pj=Math.floor(p.y/S);
  if(sel==82&&bag[82]>0){const a=close.find(a=>!a.lead);if(a)return host('🪢 拴住'+CN_A[a.k],()=>{a.lead={};if(!--bag[82])sel=0;ui()})}
  const tied=close.find(a=>a.lead);
  if(tied)return host('✂️ 解開拴繩',()=>{tied.lead=0;bag[82]++;ui()});
- for(const i of[pi+p.f,pi,pi-p.f])for(const j of[pj,pj+1,pj-1]){const v=get(i,j);if([61,83,84,86].includes(v)){const shut=v==61||v==83,gate=v==83||v==84;return['🚪 '+(shut?'開':'關')+(gate?'柵欄門':'木門'),()=>{
+ for(const i of[pi+p.f,pi,pi-p.f])for(const j of[pj,pj+1,pj-1]){const v=get(i,j);if(v==92)return['📦 打開箱子',()=>openChest2(i,j)];if([61,83,84,86].includes(v)){const shut=v==61||v==83,gate=v==83||v==84;return['🚪 '+(shut?'開':'關')+(gate?'柵欄門':'木門'),()=>{
   if(!shut&&[p,...animals,...foes].some(o=>Math.abs(o.x-(i+.5)*S)<S/2+10&&Math.abs(o.y-(j+.5)*S)<S/2+9))return say('門口有東西擋住');map[j][i]={61:86,86:61,83:84,84:83}[v]}]}}
 }
 function action(){
@@ -1247,11 +1259,11 @@ function start(sd,id){if(started)return;shared=null;const seed=sd||String(Math.r
 const get0=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let base=null,wid='';
 const list=()=>{const w=get0('worlds',[]);try{for(const k of Object.keys(localStorage))if(k.startsWith('w:')&&!w.some(o=>o.id===k.slice(2)))w.push({id:k.slice(2),name:k.slice(2),seed:k.slice(2),time:0})}catch(e){}put('worlds',w);return w};
-const personal=()=>({inf:1,v:{bag,slots,eq,sel,hp,mhp,food,coins,mp,spell,known,drill,won,fur,crops,loot,taken,home,beat,t,items,pend,stand,animals:shared?undefined:animals},p:[p.x,p.y],dg:DG.map(q=>[q.bought,q.opened,q.done,q.seen,q.clear])});
+const personal=()=>({inf:1,v:{bag,slots,eq,sel,hp,mhp,food,coins,mp,spell,known,drill,won,fur,chest,crops,loot,taken,home,beat,t,items,pend,stand,animals:shared?undefined:animals},p:[p.x,p.y],dg:DG.map(q=>[q.bought,q.opened,q.done,q.seen,q.clear])});
 function save0(){if(!started)return;if(shared)return saveShared();const d=[];for(const c of loaded)for(let j=0;j<H;j++)for(let i=c*32;i<c*32+32;i++)if(map[j][i]!==base[j][i])d.push([j*W+i,map[j][i]]);
  const ok=put('w:'+wid,{d,...personal()});if(ok){const w=list(),o=w.find(o=>o.id===wid);if(o){o.time=Date.now();put('worlds',w)}}return ok}
 function load(o){migrate(o);queueMicrotask(()=>{fillBooks();ui()});pend=o.v.pend||null;pendLost=0;stand=STANDS[o.v.stand]?o.v.stand:'';for(const [k,v] of o.d){const i=k%W,j=k/W|0;get(i,j);map[j][i]=v}
- ({bag,slots,eq,sel,hp,mhp,food,coins,mp,spell,known,drill,won,fur,crops,loot,taken,home,beat,t,items}=o.v);bag={...Object.fromEntries([...HUE,...JIDS,BOAT].map(k=>[k,0])),143:0,144:0,150:0,151:0,152:0,153:0,140:0,141:0,130:0,131:0,132:0,133:0,134:0,120:0,121:0,100:0,101:0,102:0,103:0,104:0,105:0,106:0,107:0,108:0,109:0,110:0,95:0,96:0,82:0,83:0,85:0,88:0,89:0,...bag};if(o.v.animals)animals=o.v.animals;p.x=o.p[0];p.y=o.p[1];
+ ({bag,slots,eq,sel,hp,mhp,food,coins,mp,spell,known,drill,won,fur,chest,crops,loot,taken,home,beat,t,items}=o.v);chest=chest||{};bag={92:0,...Object.fromEntries([...HUE,...JIDS,BOAT].map(k=>[k,0])),143:0,144:0,150:0,151:0,152:0,153:0,140:0,141:0,130:0,131:0,132:0,133:0,134:0,120:0,121:0,100:0,101:0,102:0,103:0,104:0,105:0,106:0,107:0,108:0,109:0,110:0,95:0,96:0,82:0,83:0,85:0,88:0,89:0,...bag};if(o.v.animals)animals=o.v.animals;p.x=o.p[0];p.y=o.p[1];
  o.dg.forEach(([b,op,dn,sn,cl],n)=>Object.assign(DG[n],{bought:b,opened:op,done:dn,seen:sn,clear:cl,on:0}))}
 setInterval(save,5000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(shared&&room){const me_=room.peers().find(q=>q.sameTab);if(me_)room.presence({...me_.presence,a:document.hidden?0:1,wd:undefined,q:undefined})}if(document.hidden){save();if(shared){collect();flush();cloudSave()}}});
 // 物品名稱：平常顯示手上的，背包裡顯示剛點到的
@@ -1259,7 +1271,8 @@ let tip='',tipAt=0;
 $('inv').addEventListener('pointerdown',e=>{const b=e.target.closest('.s');if(b&&b.title){tip=b.title;tipAt=Date.now()}},true);
 function label(){const s=!started?'':$('inv').hidden?(sel?NAME[sel]||'':'鑽頭'):Date.now()-tipAt<2500?tip:'',e=$('nm');if(e.textContent!=s)e.textContent=s}
 // 離開：先存檔再回主選單
-$('quit').onclick=()=>{save();if(shared)closeShared();started=0;if(room){room.leave().catch(()=>{});room=null}seen={};edits=new Map();keys={};ptr=null;$('inv').hidden=true;home0();$('menu').hidden=false;hello()};
+let quitAt=0;
+$('quit').onclick=()=>{const q=$('quit');if(Date.now()-quitAt>3000){quitAt=Date.now();q.textContent='再按一次離開';setTimeout(()=>q.textContent='離開',3000);return}quitAt=0;q.textContent='離開';closeChest();save();if(shared)closeShared();started=0;if(room){room.leave().catch(()=>{});room=null}seen={};edits=new Map();keys={};ptr=null;$('inv').hidden=true;home0();$('menu').hidden=false;hello()};
 
 // 好友：暱稱＋好友碼；大廳 presence 顯示誰在線、在哪個種子
 let lobby=null,me=get0('me',null)||{c:Math.random().toString(36).slice(2,8),n:'玩家'},pals=get0('pals',[]);put('me',me);
