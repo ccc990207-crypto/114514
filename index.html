@@ -684,7 +684,7 @@ function ui(){
   const g=box(work,'g');g.style.gridTemplateColumns=`repeat(${n},var(--s))`;
   for(let c=0;c<n*n;c++)slot(g,grid[c],1,null,'','g',c);
   const have={};grid.forEach(k=>{if(k)have[k]=(have[k]||0)+1});
-  const r=R.find(([cost,,,w,boss])=>(!w||big)&&(!boss||beat[boss])&&Object.keys(cost).length==Object.keys(have).length&&Object.entries(cost).every(([k,q])=>have[k]==q)&&!(w&&drill>1&&cost[8])&&!(won&&cost[16])&&shapeOk(R.find(q=>q[0]===cost)[1],cost,n));
+  const r=R.find(([cost,,,w,boss])=>(!w||big)&&(!boss||beat[boss])&&Object.keys(cost).length==Object.keys(have).length&&Object.entries(cost).every(([k,q])=>have[k]==q)&&!(w&&drill>1&&cost[8])&&!(won&&cost[16]&&cost[85])&&shapeOk(R.find(q=>q[0]===cost)[1],cost,n));
   box(work,'arrow').textContent='➜';
   const id=r&&OUT[r[1]];
   const out=slot(work,id||0,r&&(id==8?4:id==6?2:1),()=>{if(!r)return;for(const k in r[0])bag[k]-=r[0][k];r[2]();grid=[];ui()},r?r[1]:'');out.className+=' big'}
