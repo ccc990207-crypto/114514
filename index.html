@@ -491,7 +491,7 @@ const R=[[{3:1},'木板 ×4',()=>bag[8]+=4],
  [{88:1,8:1},'火把 ×4',()=>bag[89]+=4],
  [{8:2,3:2},'木柵門',()=>bag[83]+=1],
  [{52:2,53:1},'拴繩 ×2',()=>bag[82]+=2],
- [{8:5},'箱子',()=>bag[92]+=1],
+ [{8:8},'箱子',()=>bag[92]+=1],
  [{8:6},'木門',()=>bag[61]+=1],
  [{8:2,2:1},'鋤頭',()=>bag[62]+=1],
  [{70:3},'麵包',()=>bag[72]+=1],
@@ -583,6 +583,13 @@ function itemStep(){items=items.filter(o=>{physics(o,7,7);if(o.g)o.vx=Math.abs(o
  if(o.wait){o.wait--;return true}
  if(Math.abs(o.x-p.x)>22||Math.abs(o.y-p.y)>24)return true;
  bag[o.k]+=o.n;say('撿起 '+NAME[o.k]+(o.n>1?' ×'+o.n:''));ui();return false})}
+// 合成形狀：a、b、c 依材料編號由小到大
+const SHAPE={"木板 ×4":"a","工作台":"aa/aa","燈 ×2":"a/b","頭燈盔":"bb/a.","護甲殼":"aab/.b.","彈簧靴":"a.a/b.b","木劍":"a./aa","岩劍":".a./aab","赤鋼劍":"b/b/a","魔杖":"b.b/.a.","鐵頭盔":"aaa","鐵甲":"a.a/aaa","鐵靴":".a./b.b","鐵劍":".b/.b/aa","金甲":"aaa/b.b","藍晶劍":".b./bbb/aba","床":"bbb/aaa","皮甲":"aaa/.../.a.","緩降鞋":"a.a/a.a/b.b","玻璃":"a.a/.../.b.","磚塊":"a.a/.a./.a.","木柵欄":"abb/.b./.b.","花盆":".a./.../a.b","火把 ×4":"ab","木柵門":".a./a.b/.b.","拴繩 ×2":"aa/.b","箱子":"aaa/a.a/aaa","木門":"aa/aa/aa","鋤頭":"a.b/b..","麵包":".aa/a..","空桶":"a.a","梯子":"ab/../bb","樓梯":"a../bb./bba","皮褲":"a.a/a.a/.a.","鐵褲":"a.a/.../a.a","打火石":"a./.b","石磚地板 ×4":"a/./a","木地板 ×4":".a/a.","金頭盔":".a/aa","金褲":".a./.a./a.a","金靴":"..a/a..","金劍":"..a/bb.","藍晶頭盔":"aa./..a","藍晶甲":"a.a/aaa/.a.","藍晶褲":".a./aaa/.a.","藍晶靴":"a../..a","星羽翼":"b.b/bab/bab","守護符":".a./.../bbb","回春戒":"aab/b..","熔爐":"aaa/aaa/a.a","強化鑽頭":"aab/.../b.b","信標":"aab/b.b/.b.","青岩全部換回岩":"a","褐岩全部換回岩":"a","紅岩全部換回岩":"a","膠菇王冠":"a.a/.a./a.b","巨獸之角":"aaa/aaa/bb.","菇后孢囊":"aaa/aaa/.bb","晶刺核心":"aaa/bbb/.b.","霜冠碎片":"cac/bcb/bab","船":".a./a.a/a.a"};
+const shapeRows=(name,cost)=>{const ids=Object.keys(cost).map(Number);return SHAPE[name]?.split('/').map(row=>[...row].map(ch=>ch=='.'?0:ids[ch.charCodeAt(0)-97]))};
+// 形狀可以放在合成格的任何位置
+function shapeOk(name,cost,n){const rows=shapeRows(name,cost);if(!rows)return true;const at=grid.map((k,i)=>k?[i/n|0,i%n,k]:0).filter(Boolean);if(!at.length)return false;
+ const top=Math.min(...at.map(a=>a[0])),lf=Math.min(...at.map(a=>a[1])),want=rows.flatMap((row,y)=>row.map((k,x)=>k?y+','+x+','+k:'')).filter(Boolean);
+ return want.length==at.length&&at.every(([y,x,k])=>want.includes((y-top)+','+(x-lf)+','+k))}
 const used=k=>grid.filter(g=>g==k).length,left=k=>bag[k]-used(k),wearable=k=>k in SLOT&&SLOT[k]!=3;
 function sync(){
  if(eq[3]){bag[eq[3]]=(bag[eq[3]]||0)+1;eq[3]=0}
@@ -626,10 +633,10 @@ function recipeList(par,big){
   if(boss&&!beat[boss])continue;
   if(catOf(name)!=last){last=catOf(name);const hd=box(list,'cat');hd.textContent=CATS[last][0]}
   const done=(name=='強化鑽頭'&&drill>1)||(name=='信標'&&won),enough=Object.entries(cost).every(([k,q])=>bag[k]>=q),why=done?'已完成':boss&&!beat[boss]?'先打倒魔王拿設計圖':w&&!big?'需要工作台':enough?'點我擺放':'材料不足';
-  const b=btn(list,'',()=>{if(why!='點我擺放')return say(why);grid=[];for(const k in cost)for(let q=0;q<cost[k];q++)grid.push(+k);book=0;hold=0;ui()});
+  const b=btn(list,'',()=>{if(why!='點我擺放')return say(why);grid=[];const rows=shapeRows(name,cost),gw=3;if(rows)rows.forEach((row,y)=>row.forEach((k,x)=>{if(k)grid[y*gw+x]=k}));else for(const k in cost)for(let q=0;q<cost[k];q++)grid.push(+k);book=0;hold=0;ui()});
   if(why=='點我擺放')b.className='ok';
   for(const k in cost){b.append(pic(k),NAME[k]+'×'+cost[k])}
-  b.append('➜');if(OUT[name])b.append(pic(OUT[name]));b.append(name);
+  const sh=shapeRows(name,cost);if(sh){const m=document.createElement('span');m.style.cssText=`display:inline-grid;grid-template-columns:repeat(${sh[0].length},9px);gap:1px;margin:0 4px;vertical-align:middle`;for(const k of sh.flat()){const c=document.createElement('i');c.style.cssText='width:9px;height:9px;background:'+(k?COL[k]||(k==8?'#c9955f':k==85?'#59e1ff':'#b9a7e8'):'#ffffff18');m.append(c)}b.append(m)}b.append('➜');if(OUT[name])b.append(pic(OUT[name]));b.append(name);
   const m=document.createElement('em');m.textContent=why;b.append(m)}}
 function drillArt(q,spin){const pro=drill>1,body=pro?'#ffd166':'#ff8a3a',dark=pro?'#a87b12':'#a8481a';
  q('#1b1436',-1,-5,10,10);q(body,0,-4,8,8);q(dark,0,1,8,3);q('#7df9ff',2,-2,3,2);q('#1b1436',1,4,5,5);q('#8d5f36',2,4,3,4);
@@ -654,7 +661,7 @@ function ui(){
    const can=!has&&bag[BOOK[k]]>0&&bag[28]>0;if(can)b.className='ok';const d=document.createElement('i');d.style.cssText='width:16px;height:16px;flex:none;border-radius:8px;background:'+m.c;const em=document.createElement('em');em.textContent=has?'✓ 已學會':!(bag[BOOK[k]]>0)?'需要'+NAME[BOOK[k]]:!(bag[28]>0)?'需要魔杖':'點我學習';b.append(d,m.n+'（魔力 '+m.mp+'）'+m.d,em)}
   if(!bag[28])box(lf,'').textContent='施法需要魔杖：工作台用木板×1、藍晶錠×2 合成';
   box(lf,'').id='pm';return}
- const big=st=='w'||near(),n=big?3:2,pn=box(v,'panel'),lf=box(pn,''),rt=box(pn,''),hd=box(lf,'head');
+ const big=st=='w'||near(),n=3,pn=box(v,'panel'),lf=box(pn,''),rt=box(pn,''),hd=box(lf,'head');
  box(hd,'').textContent=st=='f'?'熔爐':big?'工作台合成':'隨身合成';
  if(st!='f')btn(hd,book?'返回物品欄':'📖 合成表',()=>{book^=1;ui()}).className='book';
  btn(hd,'✕',()=>{grid=[];hold=0;book=0;v.hidden=true}).setAttribute('aria-label','關閉');
@@ -672,7 +679,7 @@ function ui(){
   const g=box(work,'g');g.style.gridTemplateColumns=`repeat(${n},var(--s))`;
   for(let c=0;c<n*n;c++)slot(g,grid[c],1,null,'','g',c);
   const have={};grid.forEach(k=>{if(k)have[k]=(have[k]||0)+1});
-  const r=R.find(([cost,,,w,boss])=>(!w||big)&&(!boss||beat[boss])&&Object.keys(cost).length==Object.keys(have).length&&Object.entries(cost).every(([k,q])=>have[k]==q)&&!(w&&drill>1&&cost[8])&&!(won&&cost[16]));
+  const r=R.find(([cost,,,w,boss])=>(!w||big)&&(!boss||beat[boss])&&Object.keys(cost).length==Object.keys(have).length&&Object.entries(cost).every(([k,q])=>have[k]==q)&&!(w&&drill>1&&cost[8])&&!(won&&cost[16])&&shapeOk(R.find(q=>q[0]===cost)[1],cost,n));
   box(work,'arrow').textContent='➜';
   const id=r&&OUT[r[1]];
   const out=slot(work,id||0,r&&(id==8?4:id==6?2:1),()=>{if(!r)return;for(const k in r[0])bag[k]-=r[0][k];r[2]();grid=[];ui()},r?r[1]:'');out.className+=' big'}
