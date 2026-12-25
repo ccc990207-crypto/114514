@@ -797,10 +797,11 @@ function realmMake(){let a=code((get0('f:'+wid,[]).length?wid:wseed)+'f');const 
  for(let i=392;i<=412;i++){for(let j=84;j<96;j++)m[j][i]=0;for(let j=96;j<104;j++)m[j][i]=143}
  for(let j=92;j<96;j++)for(let i=397;i<=399;i++)m[j][i]=i==398&&j>92?142:140;
  const base=m.map(q=>q.slice());for(const[k,v]of get0('f:'+wid,[]))m[k/800|0][k%800]=v;return{id:wid,map:m,base,top:Array(800).fill(92),items:[]}}
-function enter(){if(shared){collect();flush()}if(!RM||RM.id!=wid)RM=realmMake();OW={map,top_,animals,items,crops,fur};map=RM.map;top_=RM.top;items=RM.items;animals=[];crops={};fur={};foes=[];shots=[];DG.forEach(d=>d.x+=5000);realm=1}
-function leave(){RM.items=items;({map,top_,animals,items,crops,fur}=OW);DG.forEach(d=>d.x-=5000);foes=[];shots=[];realm=0}
+function enter(){LV.clear();if(shared){collect();flush()}if(!RM||RM.id!=wid)RM=realmMake();OW={map,top_,animals,items,crops,fur};map=RM.map;top_=RM.top;items=RM.items;animals=[];crops={};fur={};foes=[];shots=[];DG.forEach(d=>d.x+=5000);realm=1}
+function leave(){for(const k of LV.keys())map[k/W|0][k%W]=0;LV.clear();RM.items=items;({map,top_,animals,items,crops,fur}=OW);DG.forEach(d=>d.x-=5000);foes=[];shots=[];realm=0}
 const realmDiff=()=>{const d=[];for(let j=0;j<H;j++)for(let i=0;i<800;i++)if(RM.map[j][i]!==RM.base[j][i])d.push([j*800+i,RM.map[j][i]]);return d};
-function save(){if(!realm)return save0();put('f:'+wid,realmDiff());const pos=[p.x,p.y],f=foes,s=shots;leave();[p.x,p.y]=p.back;try{return save0()}finally{enter();[p.x,p.y]=pos;foes=f;shots=s}}
+function save(){const hold=[...LV.keys()].map(k=>[k,map[k/W|0][k%W]]);for(const[k]of hold)map[k/W|0][k%W]=0;try{return saveAll()}finally{for(const[k,v]of hold)map[k/W|0][k%W]=v}}
+function saveAll(){if(!realm)return save0();put('f:'+wid,realmDiff());const pos=[p.x,p.y],f=foes,s=shots;leave();[p.x,p.y]=p.back;try{return save0()}finally{enter();[p.x,p.y]=pos;foes=f;shots=s}}
 function summonF(n){const k='fire'+n;if(foes.some(e=>BOSS[e.k]))return say('先打倒目前的魔王');const K=BOSS[k];foes=[{k,x:p.x+p.f*150,y:95*S-K.h,vx:0,vy:0,g:0,hp:K.hp,f:-p.f,hurt:0,wait:60,age:0,stuck:0}];shots=[];p.inv=90;say(K.name+'出現了！')}
 function fireStep(e){const K=BOSS[e.k],n=+e.k[4],dx=p.x-e.x,d=Math.hypot(dx,p.y-e.y)||1;e.age++;if(e.hurt)e.hurt--;e.f=Math.sign(dx)||1;
  const go=(a,b)=>{if(!hit(e.x+a,e.y,K.w,K.h,1))e.x+=a;else if(n%2==0)e.y-=4;if(!hit(e.x,e.y+b,K.w,K.h,1))e.y+=b};
@@ -816,7 +817,7 @@ function warp(){if(p.wc){p.wc--;if(get(p.x/S|0,p.y/S|0)==142)p.wc=30;return}
  if(realm){const b=p.back;put('f:'+wid,realmDiff());leave();[p.x,p.y]=b;say('回到原本的世界')}
  else{p.back=[p.x,p.y];enter();p.x=404.5*S;p.y=96*S-11;say('抵達熔火界：點祭壇召喚魔王')}
  p.vx=p.vy=0;p.wc=30}
-function useTool(i,j,dist){if(dist>S*7)return say('太遠了，靠近一點');if(!(bag[sel]>0)||i<0||i>=W||j<1||j>=H-1)return;const v=map[j][i];
+function useTool(i,j,dist){if(sel==73&&LV.has(j*W+i))return say('要舀水源，流動的舀不起來');if(dist>S*7)return say('太遠了，靠近一點');if(!(bag[sel]>0)||i<0||i>=W||j<1||j>=H-1)return;const v=map[j][i];
  if(sel==62){if(BASE(v)!=1)return say('鋤頭要點草地或泥土');map[j][i]=63;return say('翻好土了，拿種子點上方空格')}
  if(sel==64||sel==65){if(v||map[j+1][i]!=63)return say('種子要點耕地上方的空格');map[j][i]=sel==64?66:68;crops[i+','+j]=t+1800;bag[sel]--}
  else if(sel==73){if(v!=77&&v!=78)return say('空桶要點水或岩漿');map[j][i]=0;bag[73]--;sel=v==77?74:76;bag[sel]++}
@@ -825,17 +826,20 @@ function useTool(i,j,dist){if(dist>S*7)return say('太遠了，靠近一點');if
  else{if(v)return say('這格已經有東西');map[j][i]=sel==74?77:78;bag[sel]--;sel=73;bag[73]++}
  if(!(bag[sel]>0))sel=0;ui()}
 // 液體流動：往下掉；落不下去時，朝低處流或被上面的液體推開（總量不變）
-function flow(){if(t%8||(shared&&!isHost))return;const lava=t%32==0,moved=new Set(),ci=p.x/S|0,cj=p.y/S|0;
- for(let j=Math.min(H-3,cj+30);j>=Math.max(1,cj-30);j--)for(let n=0;n<91;n++){const i=ci+(t&8?n-45:45-n);if(i<1||i>=W-1)continue;
-  const v=map[j][i];if((v!=77&&!(v==78&&lava))||moved.has(j*W+i))continue;
-  const other=v==77?78:77,near=[[i,j+1],[i-1,j],[i+1,j]].find(([a,b])=>map[b][a]==other);
-  if(near){const[a,b]=near;if(v==78){map[j][i]=140;map[b][a]=0}else{map[b][a]=140;map[j][i]=0}continue}
-  let to;if(!map[j+1][i])to=[i,j+1];
-  else{const push=map[j-1][i]==v,dirs=Math.random()<.5?[-1,1]:[1,-1];
-   for(const d of dirs){if(map[j][i+d]!==0)continue;let drop=push;
-    for(let k=1;!drop&&k<=6;k++){const a=i+d*k;if(a<1||a>=W-1||map[j][a])break;drop=!map[j+1][a]}
-    if(drop){to=[i+d,j];break}}}
-  if(to){map[j][i]=0;map[to[1]][to[0]]=v;moved.add(to[1]*W+to[0])}}}
+const LV=new Map(); // 流動中的液體：格子編號 → 離水源幾格（水源不在表內）
+function flow(){if(t%8||(shared&&!isHost))return;const lavaTick=t%32==0,ci=p.x/S|0,cj=p.y/S|0,out=new Map();
+ for(let j=Math.max(1,cj-30);j<=Math.min(H-3,cj+30);j++)for(let i=Math.max(1,ci-45);i<=Math.min(W-2,ci+45);i++){
+  const k=j*W+i,v=map[j][i];if(v!=77&&v!=78){LV.delete(k);continue}
+  const near=[[i,j+1],[i-1,j],[i+1,j],[i,j-1]].find(([a,b])=>map[b][a]==(v==77?78:77));
+  if(near){const[a,b]=near,lk=v==78?k:b*W+a;out.set(lk,[LV.has(lk)?2:140]);continue}
+  if(v==78&&!lavaTick)continue;const max=v==77?7:3;let n=LV.get(k)||0;
+  if(n){const lv=(a,b)=>map[b][a]==v?LV.get(b*W+a)||0:99,want=map[j-1][i]==v?1:Math.min(lv(i-1,j),lv(i+1,j))+1;
+   if(v==77&&(lv(i-1,j)==0)+(lv(i+1,j)==0)==2&&map[j+1][i]){out.set(k,[77,0]);continue}
+   if(want>max){out.set(k,[0]);continue}if(want!=n){out.set(k,[v,want]);continue}}
+  if(!map[j+1][i]){out.set(k+W,[v,1]);continue}
+  if(map[j+1][i]==v&&LV.has(k+W))continue;
+  if(n<max)for(const d of[-1,1])if(!map[j][i+d]&&!out.has(k+d))out.set(k+d,[v,n+1])}
+ for(const[k,[v,n]]of out){map[k/W|0][k%W]=v;if(n)LV.set(k,n);else LV.delete(k)}}
 function grow(){flow();if(t%60)return;for(const k in crops){if(t<crops[k])continue;const [i,j]=k.split(',').map(Number);if(map[j][i]==66)map[j][i]=67;else if(map[j][i]==68)map[j][i]=69;delete crops[k]}}
 // 水池、岩漿、村莊農田
 function extras(){const free=(i,w)=>Math.abs(i-VIL)>40&&Math.abs(i-MAGE)>12&&Math.abs(i-W/2)>14&&HUTS.every(h=>Math.abs(i-h)>12);
@@ -899,7 +903,7 @@ function refund(){if(!pend)return;const it=ITEM[pend];bag[it]=(bag[it]||0)+1;pen
 function pendCheck(){if(!pend||foes.some(e=>e.k==pend)){pendLost=0;return}if(++pendLost>(shared?480:120))refund()}
 function step(){ensureNear();
  t++;
- if(t%1800==0&&food>0){food--;if(food==2)say('肚子餓了，快吃烤肉');ui()}
+ if(t%5400==0&&food>0){food--;if(food==2)say('肚子餓了，快吃烤肉');ui()}
  if(food>=8&&hp<mhp&&t%600==0){hp++;ui()}
  if(!food&&t%600==0&&hp>1){hp--;say('太餓了，能量減少');ui()}const dir=(keys.d?1:0)-(keys.a?1:0);if(dir)p.f=dir;
  if(p.kb){p.kb--}else p.vx=dir*(p.haste?4.8:3.2);
@@ -1208,7 +1212,8 @@ function sky(w,h,dark){
   const y0=h*base+(34*S-p.y)*par*.4;x.beginPath();x.moveTo(0,h);
   for(let a=0;a<=w+8;a+=8){const u=(a+cam.x*par)/(n?70:120);x.lineTo(a,y0-(Math.sin(u)+Math.sin(u*2.3+n)*.5)*amp*.5)}
   x.lineTo(w,h);x.fill()})}
-function tile(v,i,j,a,b){if(!TX[140])floorArt();const k=BASE(v);tile0(k,i,j,a,b,k!=v&&k==1?SOILS.indexOf(v):k!=v&&k==4?LEAVES.indexOf(v):biome(i));
+function tile(v,i,j,a,b){const n=(v==77||v==78)&&LV.get(j*W+i);if(n&&map[j-1][i]!=v){x.save();x.beginPath();x.rect(a,b+S*n/(v==77?9:5),S,S);x.clip();tileA(v,i,j,a,b);x.restore();return}tileA(v,i,j,a,b)}
+function tileA(v,i,j,a,b){if(!TX[140])floorArt();const k=BASE(v);tile0(k,i,j,a,b,k!=v&&k==1?SOILS.indexOf(v):k!=v&&k==4?LEAVES.indexOf(v):biome(i));
  // 天然岩石依深度變色，自己放的照原本顏色
  const tint=v==2?TINT[stoneAt(i,j)]:TINT[v];if(tint){x.fillStyle=tint;x.fillRect(a,b,S,S)}}
 const stoneAt=(i,j)=>{const d=j-(top_[i]||0);return d>80?198:d>50?197:d>20?196:2};
@@ -1303,7 +1308,7 @@ addEventListener('pointerup',()=>{const d=document.documentElement;if($('menu').
 let started=0,wseed='',room=null,seen={},snap=null,edits=new Map(),tick=0;
 const code=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
 const DGX=DG.map(d=>d.x);
-function build(sd,deep,hv){if(realm)leave();RM=null;DG.forEach((d,n)=>d.x=DGX[n]);t=0;wseed=sd;let a=code(wseed);HO=hv?code(wseed+'h')%100000:0;HV=+hv||0;BC.clear();CB=[0,1,2,3,4,5];if(HV>=2)for(let n=5;n;n--){const m=roll(n,'c')*(n+1)|0;[CB[n],CB[m]]=[CB[m],CB[n]]}const R=Math.random;
+function build(sd,deep,hv){LV.clear();if(realm)leave();RM=null;DG.forEach((d,n)=>d.x=DGX[n]);t=0;wseed=sd;let a=code(wseed);HO=hv?code(wseed+'h')%100000:0;HV=+hv||0;BC.clear();CB=[0,1,2,3,4,5];if(HV>=2)for(let n=5;n;n--){const m=roll(n,'c')*(n+1)|0;[CB[n],CB[m]]=[CB[m],CB[n]]}const R=Math.random;
  Math.random=()=>{a=a+0x6D2B79F5|0;let v=Math.imul(a^a>>>15,1|a);v=v+Math.imul(v^v>>>7,61|v)^v;return((v^v>>>14)>>>0)/4294967296};
  W=CORE;coreGen=true;
  try{gen();for(let n=0;n<700;n++){const i=1+Math.random()*(W-3)|0,j=top_[i]+4+Math.random()*(H-top_[i]-6)|0;for(const [a,b] of[[0,0],[1,0],[0,1],[1,1]])if(j+b<H-1&&map[j+b][i+a]==2&&Math.random()<.8)map[j+b][i+a]=87}if(deep)deepen();widen();CV=VIL;CM=MAGE}finally{Math.random=R;coreGen=false;W=WIDE}
