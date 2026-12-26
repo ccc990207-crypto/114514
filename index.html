@@ -1013,18 +1013,20 @@ let arena=null,endg={open:0,visits:0},slashT=0,starCd=0;
 NAME[179]='？？？';NAME[170]='膠菇寶石';NAME[171]='岩甲寶石';NAME[172]='菇后寶石';NAME[173]='晶刺寶石';NAME[174]='霜冠寶石';NAME[175]='燼角寶石';NAME[176]='灰翼寶石';NAME[177]='熔殼寶石';NAME[178]='熔核寶石';NAME[194]='終焉星辰劍';
 const portalAt=()=>({i:(W/2|0)+60,j:H-12});
 const nearPortal=()=>{const q=portalAt();return !realm&&!inside&&Math.abs(p.x-(q.i+.5)*S)<S*3&&Math.abs(p.y-q.j*S)<S*4};
-function enterArena(){mag.length=0;fx.length=0;keys={};ptr=null;hp=mhp;ui();arena={x:80,y:0,vy:0,g:1,f:1,inv:0,cool:0,swing:0,state:'walk',timer:0,shots:[],beams:[],text:'',B:{x:3350,y:0,vx:0,vy:0,hp:1200,max:1200,ph:1,mode:'idle',m:0,wait:60,last:-1}}}
+function enterArena(){past.length=0;mag.length=0;fx.length=0;keys={};ptr=null;hp=mhp;ui();arena={x:80,y:0,vy:0,g:1,f:1,inv:0,cool:0,swing:0,state:'walk',timer:0,shots:[],beams:[],text:'',B:{x:3350,y:0,vx:0,vy:0,hp:1200,max:1200,ph:1,mode:'idle',m:0,wait:60,last:-1}}}
 const hill=u=>{const k=Math.max(0,Math.min(1,(u-2600)/500));return 110*k*k*(3-2*k)};
 function arenaLine(n){return n<=1?'這裡很棒吧，陽光明媚，風吹草動。而你將會死在這裡。':n>15?'算了，直接開打吧。':n>=10?'你還不放棄啊？':n>=5?'這是你來的第 '+n+' 次。':'你又來了。'}
 function arenaHit(dmg){const A=arena;if(A.inv||A.state!='fight')return;hp-=dmg;A.inv=45;ui();if(hp<=0){arena=null;hp=mhp;p.inv=90;keys={};ui();say('你倒下了……又回到了星門前')}}
-function arenaPowers(){const A=arena,B=A.B,fight=A.state=='fight';
- const o={x:p.x,y:p.y,f:p.f,vx:p.vx,vy:p.vy},keep=foes,x0=A.x,y0=A.y-hill(A.x)-11;
- KIND.mm={name:'眠眠',w:30,h:34,sp:0,jump:0};const e={k:'mm',x:B.x,y:B.y-hill(B.x)-16,vx:0,vy:0,g:0,f:-1,hp:1e9,hurt:0,wait:0,age:0};
- foes=fight?[e]:[];p.x=x0;p.y=y0;p.f=A.f;if(cool)cool--;
- if(fight&&keys.j&&sel==28&&bag[28]>0)cast();
- standStep();magicStep();const lost=1e9-e.hp;
- if(p.x!=x0)A.x=Math.max(2900,Math.min(3560,p.x));
- Object.assign(p,o);foes=keep;if(lost>0&&fight)arenaDamage(lost)}
+// 在最終戰裡執行主世界的技能／法術：換成場上的位置，眠眠當目標
+function inArena(fn){const A=arena,B=A.B,fight=A.state=='fight';
+ KIND.mm={name:'眠眠',w:30,h:34,sp:0,jump:0};const e=A.e||(A.e={k:'mm',vx:0,vy:0,g:0,f:-1,hp:1e9,hurt:0,wait:0,age:0});
+ e.x=B.x;e.y=B.y-hill(B.x)-16;const hp0=e.hp,o={x:p.x,y:p.y,f:p.f,vx:p.vx,vy:p.vy},keep=foes,x0=A.x;
+ foes=fight?[e]:[];p.x=x0;p.y=A.y-hill(x0)-11;p.f=A.f;let r;
+ try{r=fn()}finally{if(p.x!=x0)A.x=Math.max(2900,Math.min(3560,p.x));Object.assign(p,o);foes=keep}
+ if(arena&&fight&&hp0-e.hp>0)arenaDamage(hp0-e.hp);return r}
+function arenaPowers(){const A=arena;if(cool)cool--;
+ inArena(()=>{if(A.state=='fight'&&keys.j&&sel==28&&bag[28]>0)cast();standStep();magicStep()});
+ if(arena&&A.e){const e=A.e;if(e.stun>0)e.stun--;e.vx=e.vy=0}}
 function arenaStep(){const A=arena,B=A.B,dir=(keys.d?1:0)-(keys.a?1:0);A.timer++;if(A.inv)A.inv--;if(A.cool)A.cool--;if(A.swing)A.swing--;if(starCd)starCd--;
  if(dir&&A.state!='talk'&&A.state!='morph'){A.f=dir;A.x=Math.max(20,Math.min(3560,A.x+dir*3.6))}
  if(A.state!='walk')A.x=Math.max(2900,A.x);
@@ -1035,7 +1037,7 @@ function arenaStep(){const A=arena,B=A.B,dir=(keys.d?1:0)-(keys.a?1:0);A.timer++
  if(A.state=='morph'){if(A.timer>200){A.state='fight';A.text='';B.ph=2;B.hp=B.max=2200;B.mode='idle';B.wait=60;B.y=0;hp=mhp;ui()}return}
  arenaPowers();if(!arena)return;
  if(keys.j&&!A.cool&&!(sel==28&&bag[28]>0)){A.cool=16;A.swing=10;const d=Math.max(ATK[sel]||1,drill>1?2:1),dx=B.x-A.x;if(Math.abs(dx)<80&&dx*A.f>-20&&Math.abs(B.y-A.y)<65)arenaDamage(d)}
- if(A.state=='fight'&&!stopT)bossAI();
+ if(A.state=='fight'&&!stopT&&!(A.e&&A.e.stun>0))bossAI();
  if(!arena||A.state!='fight')return;
  for(const s of A.shots){s.x+=s.vx;s.y+=s.vy;s.vy+=s.g||0;s.life--;if(Math.abs(s.x-A.x)<s.r+8&&Math.abs(s.y-(A.y-11))<s.r+10){s.life=0;arenaHit(B.ph);if(!arena)return}}
  A.shots=A.shots.filter(s=>s.life>0&&s.y<20);
@@ -1231,7 +1233,8 @@ function rewind(){const o=past[0];if(!o||realm!=o.realm){say('還不能回溯');
 function skip(){let nx=p.x;for(let d=8;d<=S*8;d+=8){if(hit(p.x+p.f*d,p.y))break;nx=p.x+p.f*d}p.x=nx;p.inv=240;say('時間被刪除了')}
 function grow1(){const i=(p.x/S|0)+p.f*2,j=Math.floor((p.y+9)/S),put_=(a,b,v)=>{if(a>=0&&a<W&&b>0&&b<H&&!get(a,b)){map[b][a]=v;return 1}return 0};let n=0;for(let k=0;k<4;k++)n+=put_(i,j-k,3);for(let d=-2;d<=2;d++)n+=put_(i+d,j-4,188);for(let d=-1;d<=1;d++)n+=put_(i+d,j-5,188);if(!n){say('前面沒有空間');return false}}
 const myStand=()=>mods.jojo&&stand?STANDS[stand]:null;
-function useSkill(n){const s=active(),k=s&&s.sk[n];if(!k||inside||!$('inv').hidden)return;if(cds[n]>0)return say(k[0]+' 還要 '+Math.ceil(cds[n]/60)+' 秒');if(k[3]()===false)return;castT=24;cds[n]=k[1]*60;if(!stopT)say(s.n+'：'+k[0])}
+function useSkill(n){if(!arena)return useSkill0(n);if(arena.state!='fight')return say('開打後才能用技能');return inArena(()=>useSkill0(n))}
+function useSkill0(n){const s=active(),k=s&&s.sk[n];if(!k||inside||!$('inv').hidden)return;if(cds[n]>0)return say(k[0]+' 還要 '+Math.ceil(cds[n]/60)+' 秒');if(k[3]()===false)return;castT=24;cds[n]=k[1]*60;if(!stopT)say(s.n+'：'+k[0])}
 function standStep(){for(let n=0;n<cds.length;n++)if(cds[n]>0)cds[n]--;if(stopT)stopT--;
  if(t%30==0){past.push({x:p.x,y:p.y,hp,realm});if(past.length>16)past.shift()}
  if(rush){rush--;if(rush%5==0){const l=front(62,30);for(const e of l)hurtFoe(e,rushDmg,p.f);fx.push({type:'hit',x:p.x+p.f*(24+Math.random()*26),y:p.y-14+Math.random()*24,life:8})}}
