@@ -1044,7 +1044,7 @@ function arenaStep(){const A=arena,B=A.B,dir=(keys.d?1:0)-(keys.a?1:0);A.timer++
  for(const q of A.beams){q.t++;if(q.t>q.warn&&q.t<q.warn+18&&(q.v?Math.abs(A.x-q.p)<22:Math.abs(A.y-11-q.p)<18)){arenaHit(B.ph);if(!arena)return}}
  A.beams=A.beams.filter(q=>q.t<q.warn+18);
  if(Math.abs(B.x-A.x)<(B.ph==2?34:24)&&Math.abs(B.y-A.y)<(B.ph==2?44:26))arenaHit(B.ph)}
-function arenaDamage(d){const A=arena,B=A.B;B.hp-=d;B.flash=6;if(B.hp>0)return;A.shots=[];A.beams=[];
+function arenaDamage(d){const A=arena,B=A.B;B.hp-=d;B.flash=6;const hy=B.y-hill(B.x)-18;fx.push({type:'hit',x:B.x+Math.random()*24-12,y:hy+Math.random()*20-10,life:8});(A.nums||(A.nums=[])).push({x:B.x+Math.random()*30-15,y:hy-26,n:Math.round(d),life:30});if(B.hp>0)return;A.shots=[];A.beams=[];
  if(B.ph==1){A.state='morph';A.timer=0;A.text='……好痛喔。那，我不裝可愛了。'}
  else{A.state='won';A.text='';A.portal=A.x>3300?A.x-160:A.x+160;hp=mhp;if(!(bag[194]>0))bag[194]=1;ui();save();say('打倒眠眠！獲得「終焉星辰劍」，走進傳送門回家')}}
 function bossAI(){const A=arena,B=A.B,two=B.ph==2,face=Math.sign(A.x-B.x)||1;if(B.flash)B.flash--;
@@ -1127,7 +1127,8 @@ function arenaDraw(){const A=arena,B=A.B,w=c.width,h=c.height,gy=h-64,cx=Math.ma
  // 主角
  if(A.state=='won'){const gx=A.portal,gy=-hill(gx)-30;for(let n=0;n<4;n++){x.strokeStyle=['#7dffb0','#7df9ff','#d9a0ff','#fff'][n];x.lineWidth=4;x.beginPath();x.ellipse(gx,gy,22-n*5,34-n*7,Math.sin(A.timer/20+n)*.25,0,7);x.stroke()}}
   {const o=[p.x,p.y,p.f,p.inv,p.vx,p.g,cool];p.x=A.x;p.y=A.y-hill(A.x)-11;p.f=A.f;p.inv=A.inv%8<4?0:9;p.vx=(keys.d?1:0)-(keys.a?1:0);p.g=A.g;if(A.swing)cool=Math.max(cool,A.swing+6);
-  drawHero();drawMagic();drawStandFx();if(active())drawStand(p.x,p.y,p.f);[p.x,p.y,p.f,p.inv,p.vx,p.g,cool]=o}
+  drawHero();drawMagic();drawStandFx();if(active())drawStand(p.x,p.y,p.f);
+  x.font='bold 15px system-ui';x.textAlign='center';for(const q of A.nums||[]){q.y-=.8;q.life--;x.lineWidth=3;x.strokeStyle='#000';x.strokeText(q.n,q.x,q.y);x.fillStyle='#ffe066';x.fillText(q.n,q.x,q.y)}if(A.nums)A.nums=A.nums.filter(q=>q.life>0);[p.x,p.y,p.f,p.inv,p.vx,p.g,cool]=o}
  for(const s of A.shots){const y_=s.y-hill(s.x);disc(s.x,y_,s.r+2,two?'#000':'#ff5c93');disc(s.x,y_,s.r-2,two?'#ff2a5a':'#fff')}
  x.restore();
  const v=x.createRadialGradient(w/2,h/2,h*.35,w/2,h/2,w*.65);v.addColorStop(0,'#0000');v.addColorStop(1,`rgba(20,0,20,${near_*.6})`);x.fillStyle=v;x.fillRect(0,0,w,h);
@@ -1137,8 +1138,12 @@ function arenaDraw(){const A=arena,B=A.B,w=c.width,h=c.height,gy=h-64,cx=Math.ma
 function starFall(){if(starCd)return say('星落冷卻中');starCd=600;
  if(arena){if(arena.state!='fight')return;hp=Math.min(mhp,hp+2);ui();return arenaDamage(120)}
  for(const e of foes.filter(e=>Math.hypot(e.x-p.x,e.y-p.y)<340)){fx.push({type:'beam',x:e.x-30,y:e.y,f:1,r:60,life:20});hurtFoe(e,60,0)}hp=Math.min(mhp,hp+2);ui();say('星落！')}
+function foodAction(){if(sel==75&&bag[75]>0)return ['🥛 喝牛奶',()=>{hp=Math.min(mhp,hp+1);food=Math.min(10,food+2);bag[75]--;bag[73]++;sel=73;ui()}];
+ if((sel==71||sel==72)&&bag[sel]>0)return ['🍞 吃'+NAME[sel],()=>{if(food>=10)return say('現在很飽');food=Math.min(10,food+(sel==72?4:2));if(!--bag[sel])sel=0;ui()}];
+ if(sel==54&&bag[54]>0)return ['🍖 吃烤肉',()=>{if(food>=10&&hp>=mhp)return say('現在很飽');food=Math.min(10,food+3);hp=Math.min(mhp,hp+1);if(!--bag[54])sel=0;ui()}];
+ }
 function action(){
- if(arena)return sel==194&&arena.state=='fight'?['🌠 星落',starFall]:null;
+ if(arena)return foodAction()||(sel==194&&arena.state=='fight'?['🌠 星落',starFall]:null);
  if(nearPortal()){if(endg.open)return ['✨ 進入星門',enterArena];if(bag[179]>0)return ['✨ 放入？？？',()=>{bag[179]--;if(sel==179)sel=0;endg.open=1;ui();save();say('星門打開了……')}];return ['星門（缺少核心）',()=>say('需要用 9 顆魔王寶石合成「？？？」')]}
  if(sel==194&&bag[194]>0&&foes.length)return ['🌠 星落',starFall];
  const sa=standAction();if(sa)return sa;
@@ -1146,10 +1151,8 @@ function action(){
  if(inside){if(!inside.hut&&!taken[inside.i]&&Math.abs(inside.x+64)<20)return ['🛏️ 拆床帶走',()=>{taken[inside.i]=1;bag[49]++;say('取得 床');ui()}];if(inside.x>70)return ['📦 開寶箱',openChest];if(inside.x<-80)return ['🚪 出去',()=>{inside=null}];return}
  const f=farm();if(f)return f;
  const cow=sel==73&&animals.find(a=>a.k==3&&Math.abs(a.x-p.x)<50&&Math.abs(a.y-p.y)<40);if(cow)return ['🥛 擠牛奶',()=>{if(t<(cow.milk||0))return say('這頭牛剛擠過');cow.milk=t+1800;bag[73]--;bag[75]++;sel=75;ui()}];
- if(sel==75&&bag[75]>0)return ['🥛 喝牛奶',()=>{hp=Math.min(mhp,hp+1);food=Math.min(10,food+2);bag[75]--;bag[73]++;sel=73;ui()}];
- if((sel==71||sel==72)&&bag[sel]>0)return ['🍞 吃'+NAME[sel],()=>{if(food>=10)return say('現在很飽');food=Math.min(10,food+(sel==72?4:2));if(!--bag[sel])sel=0;ui()}];
- if(sel==54&&bag[54]>0)return ['🍖 吃烤肉',()=>{if(food>=10&&hp>=mhp)return say('現在很飽');food=Math.min(10,food+3);hp=Math.min(mhp,hp+1);if(!--bag[54])sel=0;ui()}];
- if(sel==50)return ['🔥 生肉要先烤',()=>say('把生肉放進熔爐上格，下格放木板或菇木')];
+ {const fa=foodAction();if(fa)return fa}
+  if(sel==50)return ['🔥 生肉要先烤',()=>say('把生肉放進熔爐上格，下格放木板或菇木')];
  if(sel&&BY(sel))return ['✨ 召喚'+BOSS[BY(sel)].name,()=>{const it=sel;if(summon(BY(it))){bag[it]--;pend=BY(it);pendLost=0;sel=0;ui()}}];
  if(Math.abs(p.x-(NPC+.5)*S)<S*3&&Math.abs(p.y/S-top_[NPC])<3)return ['💬 和商人交易',()=>{st='shop';grid=[];hold=0;keys={};$('inv').hidden=false;ui()}];
  if(nearCol(MAGE-3,4))return ['🔮 向法師學魔法',()=>{st='mage';grid=[];hold=0;keys={};$('inv').hidden=false;ui()}];
@@ -1429,7 +1432,7 @@ function drawFoe(e){if(BOSS[e.k]&&BOSS[e.k].fire!=null)return fireDraw(e);if(BOS
  else{for(let k=-1;k<=1;k++)q('#1b1436',k*8-2,5,4,step&&k?2:3);q('#4a4468',-13,-4,26,10);q('#8a83b0',-10,-8,20,8);q('#b9b2dc',-7,-7,6,2);q('#2c2746',-1,-8,2,12);q('#4a4468',e.f*13-5,-3,10,9);q('#ffd166',e.f*15-2,-1,4,3)}
  if(e.hp<K.hp){x.fillStyle='#000a';x.fillRect(X-12,Y-K.h-11,24,5);x.fillStyle='#ff5a6a';x.fillRect(X-11,Y-K.h-10,22*e.hp/K.hp,3)}}
 function draw(){
- if(arena){if(c.width!=c.clientWidth||c.height!=c.clientHeight){c.width=c.clientWidth;c.height=c.clientHeight}arenaDraw();updateAct();return}
+ if(arena){if(c.width!=c.clientWidth||c.height!=c.clientHeight){c.width=c.clientWidth;c.height=c.clientHeight}arenaDraw();updateAct();updateSpell();updateSkills();return}
  const col=Math.max(0,Math.min(W-1,p.x/S|0)),dp=Math.max(0,(p.y/S|0)-top_[col]),txt=BN[biome(col)]+' '+(col-W/2)+'格 深'+dp+'　🪙'+coins+'';if($('loc').textContent!=txt)$('loc').textContent=txt;
  const w=c.clientWidth,h=c.clientHeight;if(c.width!=w||c.height!=h){c.width=w;c.height=h}
  ensureNear();cam.x=realm?Math.max(0,Math.min(800*S-w,p.x-w/2)):p.x-w/2;cam.y=p.y-h/2;
