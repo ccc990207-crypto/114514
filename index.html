@@ -110,7 +110,8 @@ html.rot .ghost{transform:rotate(90deg);margin:-18px 0 0 8px}
 .bcp input{width:100%;box-sizing:border-box;font-size:16px;padding:8px;border-radius:8px;border:1px solid #7df9ff;background:#fff;color:#111}
 .bcp button{min-height:40px;padding:6px 14px}
 .bcp button.del{background:#8d2f45}
-</style><style>#standPanel button{position:absolute;pointer-events:auto;width:60px;height:40px!important;padding:0;font-size:13px;opacity:.9}#standPanel button:not(.sk){width:50px;height:30px!important;font-size:11px;border-radius:8px}#standPanel button:nth-child(1){right:calc(9px + env(safe-area-inset-right,0px));bottom:min(283px,calc(100% - 74px))}#standPanel button:nth-child(2){right:calc(10px + env(safe-area-inset-right,0px));bottom:min(202px,calc(100% - 116px))}#standPanel button:nth-child(3){right:calc(73px + env(safe-area-inset-right,0px));bottom:min(162px,calc(100% - 158px))}#standPanel button:nth-child(4){right:calc(129px + env(safe-area-inset-right,0px));bottom:min(122px,calc(100% - 200px))}</style>
+</style><style>#standPanel button{position:absolute;pointer-events:auto;width:60px;height:40px!important;padding:0;font-size:13px;opacity:.9}#standPanel button:not(.sk){width:50px;height:30px!important;font-size:11px;border-radius:8px}#standPanel button:nth-child(1){right:calc(9px + env(safe-area-inset-right,0px));bottom:min(283px,calc(100% - 74px))}#standPanel button:nth-child(2){right:calc(10px + env(safe-area-inset-right,0px));bottom:min(202px,calc(100% - 116px))}#standPanel button:nth-child(3){right:calc(73px + env(safe-area-inset-right,0px));bottom:min(162px,calc(100% - 158px))}#standPanel button:nth-child(4){right:calc(129px + env(safe-area-inset-right,0px));bottom:min(122px,calc(100% - 200px))}#spell{left:calc(10px + env(safe-area-inset-left,0px))!important;right:auto!important;z-index:4!important}
+</style>
 </head><body>
 <div id="menu"><h1>螢礦星</h1><div class="sp">一組種子碼，一顆星球</div><div id="bot"></div>
 <div id="m0" style="display:contents"><button id="one">單人遊戲</button><button id="many">多人遊戲</button><button id="look">改外觀</button><button id="mods">模組</button><button id="pal">設定</button></div>
@@ -1016,7 +1017,11 @@ const nearPortal=()=>{const q=portalAt();return !realm&&!inside&&Math.abs(p.x-(q
 function enterArena(){past.length=0;mag.length=0;fx.length=0;keys={};ptr=null;hp=mhp;ui();arena={x:80,y:0,vy:0,g:1,f:1,inv:0,cool:0,swing:0,state:'walk',timer:0,shots:[],beams:[],text:'',B:{x:3350,y:0,vx:0,vy:0,hp:1200,max:1200,ph:1,mode:'idle',m:0,wait:60,last:-1}}}
 const hill=u=>{const k=Math.max(0,Math.min(1,(u-2600)/500));return 110*k*k*(3-2*k)};
 function arenaLine(n){return n<=1?'這裡很棒吧，陽光明媚，風吹草動。而你將會死在這裡。':n>15?'算了，直接開打吧。':n>=10?'你還不放棄啊？':n>=5?'這是你來的第 '+n+' 次。':'你又來了。'}
-function arenaHit(dmg){const A=arena;if(A.inv||A.state!='fight')return;hp-=dmg;A.inv=45;ui();if(hp<=0){arena=null;hp=mhp;p.inv=90;keys={};ui();say('你倒下了……又回到了星門前')}}
+function arenaHit(dmg){const A=arena;if(A.inv||A.state!='fight'||p.shield)return;A.inv=45;
+ if((eq[5]==109||eq[5]==131)&&++hits%3==0)return say(NAME[eq[5]]+'擋住了');
+ if(eq[4]&&++legs%({96:4,101:3,106:3,152:3}[eq[4]]||6)==0)return say(NAME[eq[4]]+'擋住了');
+ const g={11:2,44:3,47:4,55:3,105:2,151:2}[eq[1]];if(g&&(eq[1]==55?++hits%3==0:++hits%g==0))return say(NAME[eq[1]]+'擋住了');
+ if([43,100,104,150].includes(eq[0])&&dmg>1)dmg--;hp-=dmg;ui();if(hp<=0){arena=null;hp=mhp;p.inv=90;keys={};ui();say('你倒下了……又回到了星門前')}}
 // 在最終戰裡執行主世界的技能／法術：換成場上的位置，眠眠當目標
 function inArena(fn){const A=arena,B=A.B,fight=A.state=='fight';
  KIND.mm={name:'眠眠',w:30,h:34,sp:0,jump:0};const e=A.e||(A.e={k:'mm',vx:0,vy:0,g:0,f:-1,hp:1e9,hurt:0,wait:0,age:0});
@@ -1028,9 +1033,10 @@ function arenaPowers(){const A=arena;if(cool)cool--;
  inArena(()=>{if(A.state=='fight'&&keys.j&&sel==28&&bag[28]>0)cast();standStep();magicStep()});
  if(arena&&A.e){const e=A.e;if(e.stun>0)e.stun--;e.vx=e.vy=0}}
 function arenaStep(){const A=arena,B=A.B,dir=(keys.d?1:0)-(keys.a?1:0);A.timer++;if(A.inv)A.inv--;if(A.cool)A.cool--;if(A.swing)A.swing--;if(starCd)starCd--;
- if(dir&&A.state!='talk'&&A.state!='morph'){A.f=dir;A.x=Math.max(20,Math.min(3560,A.x+dir*3.6))}
+ if(dir&&A.state!='talk'&&A.state!='morph'){A.f=dir;A.x=Math.max(20,Math.min(3560,A.x+dir*(p.haste?5.2:3.6)))}
  if(A.state!='walk')A.x=Math.max(2900,A.x);
- if(keys.w&&A.g&&A.state!='talk'){A.vy=-10;A.g=0}A.vy+=.5;A.y+=A.vy;if(A.y>=0){A.y=0;A.vy=0;A.g=1}
+ const press=keys.w&&!A.wk;A.wk=keys.w;if(A.g)A.air=(eq[2]?1:0)+(eq[5]==108||eq[5]==134?2:0)+(eq[5]==130?1:0);
+ const jv=-(eq[2]?11:10)-(p.haste?1.5:0);if(keys.w&&A.g&&A.state!='talk'){A.vy=jv;A.g=0}else if(press&&A.air&&A.state!='talk'){A.air--;A.vy=jv}A.vy+=.5;if((eq[2]==56||eq[5]==108||eq[5]==134)&&A.vy>2.5)A.vy=2.5;A.y+=A.vy;if(A.y>=0){A.y=0;A.vy=0;A.g=1}
  if(A.state=='won'){if(Math.abs(A.x-A.portal)<20&&A.y>-40){arena=null;keys={};p.inv=120;ui();save();say('回到原本的世界了')}return}
  if(A.state=='walk'){if(A.x>3120){A.state='talk';A.timer=0;endg.visits++;A.text=arenaLine(endg.visits);save()}return}
  if(A.state=='talk'){if(A.timer>(endg.visits>15?100:260)){A.state='fight';A.timer=0;A.text=''}return}
@@ -1115,6 +1121,9 @@ function drawHero(){if(!(p.inv%10>5)){const q=(a,b,w,h,f)=>{x.fillStyle=f;x.fill
    else if(sel!=-1&&eq[3]){x.save();x.translate(p.x+p.f*12,p.y+2);x.scale(p.f,1);if(cool>10)x.rotate(.9);x.drawImage(pic(eq[3]),-7,-15,20,20);x.restore()}
   if(cool>10){x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(p.x+p.f*10,p.y,18,p.f>0?-1.1:2.04,p.f>0?1.1:4.24);x.stroke()}}
  }
+function drawStop(w,h){if(!stopT)return;x.save();x.setTransform(1,0,0,1,0,0);x.fillStyle='#5a50d055';x.fillRect(0,0,w,h);
+ for(let n=0;n<4;n++){x.strokeStyle=`rgba(255,255,255,${.55-n*.1})`;x.lineWidth=3;x.beginPath();x.arc(w/2,h/2,((t*5+n*90)%360)+10,0,7);x.stroke()}
+ x.fillStyle='#fff';x.font='bold 20px system-ui';x.textAlign='center';x.fillText('⏱ 時間暫停 '+Math.ceil(stopT/60),w/2,58);x.restore()}
 function arenaDraw(){const A=arena,B=A.B,w=c.width,h=c.height,gy=h-64,cx=Math.max(0,Math.min(3600-w,A.x-w/2)),near_=Math.max(0,Math.min(1,(A.x-1500)/1600)),two=B.ph==2&&A.state!='morph';
  x.imageSmoothingEnabled=false;const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,two?'#2a0a1c':'#7fd0ff');g.addColorStop(1,two?'#7a1830':'#fff4c2');x.fillStyle=g;x.fillRect(0,0,w,h);
  sunArt(w*.78,h*.24,26+near_*30,two);farArt(w,h,cx,two);
@@ -1132,6 +1141,7 @@ function arenaDraw(){const A=arena,B=A.B,w=c.width,h=c.height,gy=h-64,cx=Math.ma
  for(const s of A.shots){const y_=s.y-hill(s.x);disc(s.x,y_,s.r+2,two?'#000':'#ff5c93');disc(s.x,y_,s.r-2,two?'#ff2a5a':'#fff')}
  x.restore();
  const v=x.createRadialGradient(w/2,h/2,h*.35,w/2,h/2,w*.65);v.addColorStop(0,'#0000');v.addColorStop(1,`rgba(20,0,20,${near_*.6})`);x.fillStyle=v;x.fillRect(0,0,w,h);
+ drawStop(w,h);
  if(A.state=='fight'){x.fillStyle='#000a';x.fillRect(w*.2,8,w*.6,12);x.fillStyle=two?'#d0002f':'#ff8fb8';x.fillRect(w*.2+2,10,(w*.6-4)*Math.max(0,B.hp)/B.max,8);x.fillStyle='#fff';x.font='bold 13px system-ui';x.textAlign='center';x.fillText(two?'眠眠・醒':'眠眠',w/2,34)}
  if(A.text){x.font='15px system-ui';x.textAlign='center';const per=Math.max(10,(w-60)/15|0),lines=A.text.match(new RegExp('.{1,'+per+'}','g'));x.fillStyle='#000c';x.fillRect(20,44,w-40,lines.length*22+14);x.fillStyle='#fff';lines.forEach((l,n)=>x.fillText(l,w/2,66+n*22))}}
 // 終焉星辰劍：星落
@@ -1469,7 +1479,7 @@ function draw(){
   g.fillStyle=`rgba(8,4,20,${depth})`;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-out';
   for(const [a,b,r] of [[p.x,p.y,p.lamp?330:eq[5]==132?380:eq[0]==43?290:eq[0]?260:200],...lights]){const X=a-cam.x,Y=b-cam.y,G=g.createRadialGradient(X,Y,0,X,Y,r);G.addColorStop(0,'#000');G.addColorStop(1,'#0000');g.fillStyle=G;g.fillRect(X-r,Y-r,r*2,r*2)}
   x.drawImage(d,0,0)}
- if(stopT){x.fillStyle='#8a86ff30';x.fillRect(0,0,w,h)}guide(w,h);updateAct();updateSpell();updateSkills();
+ drawStop(w,h);guide(w,h);updateAct();updateSpell();updateSkills();
  if(bb){const K=BOSS[bb.k],bw=Math.min(300,w-160),a=(w-bw)/2;x.fillStyle='#000a';x.fillRect(a-4,6,bw+8,30);x.fillStyle='#ff5a6a';x.fillRect(a,24,bw*bb.hp/K.hp,8);x.fillStyle='#fff';x.font='13px system-ui';x.textAlign='center';x.fillText(K.name+' '+bb.hp+'/'+K.hp,w/2,19)}}
 const pos=e=>{const r=c.getBoundingClientRect();if(rot())return{x:e.clientY-r.top,y:r.right-e.clientX};return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const rot=()=>document.documentElement.classList.contains('rot');
