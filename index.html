@@ -1022,10 +1022,10 @@ let arena=null,endg={open:0,visits:0},slashT=0,starCd=0;
 NAME[179]='？？？';NAME[170]='膠菇寶石';NAME[171]='岩甲寶石';NAME[172]='菇后寶石';NAME[173]='晶刺寶石';NAME[174]='霜冠寶石';NAME[175]='燼角寶石';NAME[176]='灰翼寶石';NAME[177]='熔殼寶石';NAME[178]='熔核寶石';NAME[194]='終焉星辰劍';
 const portalAt=()=>({i:(W/2|0)+60,j:H-12});
 const nearPortal=()=>{const q=portalAt();return !realm&&!inside&&Math.abs(p.x-(q.i+.5)*S)<S*3&&Math.abs(p.y-q.j*S)<S*4};
-function enterArena(){past.length=0;mag.length=0;fx.length=0;keys={};ptr=null;hp=mhp;ui();arena={x:80,y:0,vy:0,g:1,f:1,inv:0,cool:0,swing:0,state:'walk',timer:0,shots:[],beams:[],text:'',B:{x:3350,y:0,vx:0,vy:0,hp:1200,max:1200,ph:1,mode:'idle',m:0,wait:60,last:-1}}}
+function enterArena(){past.length=0;mag.length=0;fx.length=0;keys={};ptr=null;hp=mhp;ui();arena={x:80,y:0,vy:0,g:1,f:1,inv:0,cool:0,swing:0,state:'walk',timer:0,shots:[],beams:[],text:'',B:{x:3350,y:0,vx:0,vy:0,hp:2400,max:2400,ph:1,mode:'idle',m:0,wait:60,last:-1}};if(endg.slain||bag[194]>0){arena.state='won';arena.x=3060;arena.portal=3240}}
 const hill=u=>{const k=Math.max(0,Math.min(1,(u-2600)/500));return 110*k*k*(3-2*k)};
 function arenaLine(n){return n<=1?'這裡很棒吧，陽光明媚，風吹草動。而你將會死在這裡。':n>15?'算了，直接開打吧。':n>=10?'你還不放棄啊？':n>=5?'這是你來的第 '+n+' 次。':'你又來了。'}
-function arenaHit(dmg){const A=arena;if(A.inv||A.state!='fight'||p.shield)return;A.inv=45;
+function arenaHit(dmg){const A=arena;if(A.inv||A.state!='fight'||p.shield)return;A.inv=30;dmg*=2;
  if((eq[5]==109||eq[5]==131)&&++hits%3==0)return say(NAME[eq[5]]+'擋住了');
  if(eq[4]&&++legs%({96:4,101:3,106:3,152:3}[eq[4]]||6)==0)return say(NAME[eq[4]]+'擋住了');
  const g={11:2,44:3,47:4,55:3,105:2,151:2}[eq[1]];if(g&&(eq[1]==55?++hits%3==0:++hits%g==0))return say(NAME[eq[1]]+'擋住了');
@@ -1048,10 +1048,10 @@ function arenaStep(){const A=arena,B=A.B,dir=(keys.d?1:0)-(keys.a?1:0);A.timer++
  if(A.state=='won'){if(Math.abs(A.x-A.portal)<20&&A.y>-40){arena=null;keys={};p.inv=120;ui();save();say('回到原本的世界了')}return}
  if(A.state=='walk'){if(A.x>3120){A.state='talk';A.timer=0;endg.visits++;A.text=arenaLine(endg.visits);save()}return}
  if(A.state=='talk'){if(A.timer>(endg.visits>15?100:260)){A.state='fight';A.timer=0;A.text=''}return}
- if(A.state=='morph'){if(A.timer>200){A.state='fight';A.text='';B.ph=2;B.hp=B.max=2200;B.mode='idle';B.wait=60;B.y=0;hp=mhp;ui()}return}
+ if(A.state=='morph'){if(A.timer>200){A.state='fight';A.text='';B.ph=2;B.hp=B.max=4400;B.mode='idle';B.wait=60;B.y=0;hp=mhp;ui()}return}
  arenaPowers();if(!arena)return;
  if(keys.j&&!A.cool&&!(sel==28&&bag[28]>0)){A.cool=16;A.swing=10;const d=Math.max(ATK[sel]||1,drill>1?2:1),dx=B.x-A.x;if(Math.abs(dx)<80&&dx*A.f>-20&&Math.abs(B.y-A.y)<65)arenaDamage(d)}
- if(A.state=='fight'&&!stopT&&!(A.e&&A.e.stun>0))bossAI();
+ if(A.state=='fight'&&!stopT&&!(A.e&&A.e.stun>0))bossAI(),bossAI();
  if(!arena||A.state!='fight')return;
  arenaBullets();if(!arena)return;
  for(const q of A.beams){q.t++;if(q.t>q.warn&&q.t<q.warn+18&&(q.v?Math.abs(A.x-q.p)<22:Math.abs(A.y-11-q.p)<18)){arenaHit(B.ph);if(!arena)return}}
@@ -1059,10 +1059,10 @@ function arenaStep(){const A=arena,B=A.B,dir=(keys.d?1:0)-(keys.a?1:0);A.timer++
  if(Math.abs(B.x-A.x)<(B.ph==2?34:24)&&Math.abs(B.y-A.y)<(B.ph==2?44:26))arenaHit(B.ph)}
 function arenaDamage(d){const A=arena,B=A.B;B.hp-=d;B.flash=6;const hy=B.y-hill(B.x)-18;fx.push({type:'hit',x:B.x+Math.random()*24-12,y:hy+Math.random()*20-10,life:8});(A.nums||(A.nums=[])).push({x:B.x+Math.random()*30-15,y:hy-26,n:Math.round(d),life:30});if(B.hp>0)return;A.shots=[];A.beams=[];A.zones=[];B.mode='idle';B.wait=60;B.q=null;A.skillT=0;
  if(B.ph==1){A.state='morph';A.timer=0;A.text='……好痛喔。那，我不裝可愛了。'}
- else{A.state='won';A.text='';A.portal=A.x>3300?A.x-160:A.x+160;hp=mhp;if(!(bag[194]>0))bag[194]=1;ui();save();say('打倒眠眠！獲得「終焉星辰劍」，走進傳送門回家')}}
+ else{endg.slain=1;A.state='won';A.text='';A.portal=A.x>3300?A.x-160:A.x+160;hp=mhp;if(!(bag[194]>0))bag[194]=1;ui();save();say('打倒眠眠！獲得「終焉星辰劍」，走進傳送門回家')}}
 // ===== 眠眠招式：一階段 12 招（花園風）、二階段 16 招（惡夢風），每輪全部輪過一次才重複 =====
 const PI=Math.PI,R_=(a,b)=>a+Math.random()*(b-a);
-function shot(x_,y_,a,v,o){for(const d of[-.12,0,.12])arena.shots.push(Object.assign({x:x_,y:y_,vx:Math.cos(a+d)*v,vy:Math.sin(a+d)*v,r:6,g:0,life:260},o))}
+function shot(x_,y_,a,v,o){for(const d of[-.12,0,.12])arena.shots.push(Object.assign({x:x_,y:y_,vx:Math.cos(a+d)*v*1.35,vy:Math.sin(a+d)*v*1.35,r:6,g:0,life:260},o))}
 const aim=(x_,y_)=>Math.atan2(arena.y-11-y_,arena.x-x_);
 const zone=(x_,w,warn,dur,h=60,col='#ff5c93')=>arena.zones.push({x:x_,w,warn,dur,h,col,t:0});
 const beam=(v,p_,warn)=>arena.beams.push({v,p:p_,t:0,warn});
@@ -1214,7 +1214,7 @@ function arenaDraw(){const A=arena,B=A.B,w=c.width/RES,h=c.height/RES,gy=h-64,cx
  for(const q of A.beams){const on=q.t>q.warn;x.fillStyle=on?'#fff':'#ff2a5a66';if(q.v)x.fillRect(q.p-(on?20:3),-400,on?40:6,400);else x.fillRect(cx,q.p-hill(B.x)-(on?15:2),w,on?30:4)}
  // 魔王
  const bx=B.x+(B.mode=='dash'&&B.m<30?Math.sin(B.m*2)*3:0),by=B.y-hill(B.x);
- if(B.ph==1&&A.state!='morph'){const br=Math.sin(t/18)*1.5;disc(bx,by-16,18+br,B.flash?'#fff':'#fff0f5');disc(bx-10,by-33,6,'#fff0f5');disc(bx+10,by-33,6,'#fff0f5');disc(bx-10,by-33,3,'#ffb3c9');disc(bx+10,by-33,3,'#ffb3c9');for(const s of[-1,1]){disc(bx+s*7,by-18,4,'#24132f');disc(bx+s*7-1,by-20,1.6,'#fff');disc(bx+s*11,by-10,3,'#ff9db8')}x.fillStyle='#24132f';x.fillRect(bx-2,by-11,4,2);disc(bx,by-37,4,'#ffd166')}
+ if(B.ph==1&&A.state!='morph'&&A.state!='won'){const br=Math.sin(t/18)*1.5;disc(bx,by-16,18+br,B.flash?'#fff':'#fff0f5');disc(bx-10,by-33,6,'#fff0f5');disc(bx+10,by-33,6,'#fff0f5');disc(bx-10,by-33,3,'#ffb3c9');disc(bx+10,by-33,3,'#ffb3c9');for(const s of[-1,1]){disc(bx+s*7,by-18,4,'#24132f');disc(bx+s*7-1,by-20,1.6,'#fff');disc(bx+s*11,by-10,3,'#ff9db8')}x.fillStyle='#24132f';x.fillRect(bx-2,by-11,4,2);disc(bx,by-37,4,'#ffd166')}
  else if(A.state!='won')horror(bx,by,A.state=='morph'?Math.min(1,A.timer/180):1,A,B.flash);
  // 主角
  if(A.state=='won'){const gx=A.portal,gy=-hill(gx)-30;for(let n=0;n<4;n++){x.strokeStyle=['#7dffb0','#7df9ff','#d9a0ff','#fff'][n];x.lineWidth=4;x.beginPath();x.ellipse(gx,gy,22-n*5,34-n*7,Math.sin(A.timer/20+n)*.25,0,7);x.stroke()}}
