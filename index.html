@@ -1904,7 +1904,7 @@ $('mods').onclick=modList;
 const back0=backHome;backHome=()=>menuMod=='sea'?seaHome():back0();
 })();
 </script>
-<style>#bossSel{position:fixed;left:50%;transform:translateX(-50%);top:148px;z-index:4;padding:4px 8px;font:13px system-ui;border-radius:8px;background:#241a48;color:#fff;border:2px solid #ff4d6d}#modBoss{position:fixed;left:50%;transform:translateX(-50%);top:110px;z-index:4;padding:6px 12px;font:bold 13px system-ui;border-radius:10px;border:2px solid #ff4d6d;background:#3a1030;color:#fff;opacity:.9}</style>
+<style>#modBoss{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:52px;z-index:4;padding:4px 9px;font:bold 12px system-ui;border-radius:9px;border:1px solid #ff4d6d;background:#3a1030cc;color:#fff}#bossPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:360px;max-width:90%;max-height:90%;overflow:auto;box-sizing:border-box;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;border-radius:12px;border:2px solid #ff4d6d;background:#1b1436f5}#bossPanel[hidden]{display:none}#bossPanel button{padding:9px 4px;font:13px system-ui;color:#fff;background:#32285c;border:1px solid #5a4a96;border-radius:8px}</style>
 <script>
 // ===== 模組專屬魔王 =====
 (()=>{const M={jojo:{k:'count',name:'時之伯爵',w:24,h:46,hp:260,sp:1.6,dmg:1,col:'#ffd166',tip:'會暫停時間再丟飛刀'},sea:{k:'admiral',name:'深海提督',w:34,h:48,hp:300,sp:1.2,dmg:2,col:'#3fb0c9',tip:'船錨、砲雨和海中觸手'}};
@@ -1915,14 +1915,17 @@ for(const m in M){const o=M[m];KIND[o.k]=BOSS[o.k]={...o,jump:0}}
 for(const m in NEW)for(const[k,name,hp,sp,dmg,c1,c2,hat,atk]of NEW[m]){DEF[k]={c1,c2,hat,atk};LIST[m].push(k);KIND[k]=BOSS[k]={k,name,w:30,h:44,hp,sp,dmg,col:c1,jump:0,tip:''}}
 const mine=k=>k=='count'||k=='admiral'||!!DEF[k];let B=[],next=0;
 const btnB=document.createElement('button');btnB.id='modBoss';btnB.hidden=true;document.body.append(btnB);
-const sel_=document.createElement('select');sel_.id='bossSel';sel_.hidden=true;document.body.append(sel_);let shown=null;
+const panel=document.createElement('div');panel.id='bossPanel';panel.hidden=true;document.body.append(panel);let target=null,tw='';
 const cfg=()=>mods.jojo?M.jojo:mods.sea?M.sea:null,ok=()=>started&&cfg()&&!shared&&!arena&&!inside&&!realm;
 // 巢穴：越強的魔王離出生點越遠，左右交錯，每個世界位置略有不同
 const DIST=[150,280,420,580,760,960],cool={};
 const list=()=>LIST[mods.jojo?'jojo':'sea'];
 const lair=k=>{const n=list().indexOf(k);return (W/2|0)+(n%2?-1:1)*(DIST[n]+(roll(n,'lair')*40|0))};
 const surface=i=>{get(i,0);return top_[i]};
-btnB.onclick=()=>{const k=sel_.value,d=lair(k)-(p.x/S|0);say(BOSS[k].name+'的巢穴在'+(d>0?'右邊':'左邊')+Math.abs(d)+' 格')};
+btnB.onclick=()=>{if(!panel.hidden){panel.hidden=true;return}panel.textContent='';
+ const item=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=()=>{fn();panel.hidden=true};panel.append(b)};
+ for(const k of list())item((target==k?'✔ ':'')+BOSS[k].name+'（'+BOSS[k].hp+'）',()=>{target=k});
+ item('✖ 取消定位',()=>{target=null});item('關閉',()=>{});panel.hidden=false};
 let alive=null,world='';
 function wake(){const i=p.x/S|0,near=foes.find(e=>mine(e.k));
  if(world!==wseed){world=wseed;alive=null;for(const k in cool)delete cool[k]}
@@ -1965,9 +1968,10 @@ const df=drawFoe;drawFoe=function(e){if(!mine(e.k))return df(e);const X=e.x|0,Y=
  if(e.k=='count'){for(const[a,b,r]of[[-26,-14,13],[-26,4,10]])disc(X+a*f,Y+b+Math.sin(t/9)*3,r,'#7df9ff66');
   q('#4a1a5e',-14,-6,28,30);q('#c0264a',-10,-4,4,28);q('#c0264a',6,-4,4,28);q('#241033',-9,-2,18,22);q('#ffd166',-2,0,4,18);q('#f1d3bd',-8,-22,16,15);q('#111',-12,-26,24,5);q('#111',-8,-38,16,12);q('#ffd166',-8,-30,16,3);q('#ff2a5a',f*2-4,-17,3,3);q('#ff2a5a',f*2+3,-17,3,3);q('#241033',-9,24,7,6);q('#241033',2,24,7,6)}
  else{q('#14506b',-19,-8,38,32);q('#ffd166',-19,-8,38,4);q('#ffd166',-2,-4,4,26);q('#7fc9b5',-11,-24,22,17);for(let i=0;i<5;i++)q('#3f9a8a',-11+i*5,-9+(i%2)*2,3,11);q('#10202e',-18,-30,36,7);q('#10202e',-10,-38,20,9);q('#fff',-3,-36,6,5);q('#ffe94a',f*3-5,-19,4,3);q('#ffe94a',f*3+3,-19,4,3);q('#10202e',-14,24,11,7);q('#10202e',3,24,11,7)}};
-const draw2=draw;draw=function(){draw2();const c=ok()&&cfg();btnB.hidden=!(c&&!foes.some(e=>mine(e.k))&&$('menu').hidden&&$('inv').hidden);sel_.hidden=btnB.hidden;
- if(c&&shown!=c){shown=c;sel_.textContent='';for(const k of list())sel_.add(new Option(BOSS[k].name+'（'+BOSS[k].hp+' 血）',k))}
- if(c){const d=lair(sel_.value)-(p.x/S|0);btnB.textContent='🧭 '+(d>0?'往右 ':'往左 ')+Math.abs(d)+' 格'}if(!c)return;
+const draw2=draw;draw=function(){draw2();const c=ok()&&cfg();btnB.hidden=!(c&&$('menu').hidden&&$('inv').hidden);if(btnB.hidden)panel.hidden=true;
+ if(tw!==wseed){tw=wseed;target=null}
+ if(c){const d=target&&list().includes(target)?lair(target)-(p.x/S|0):null;btnB.textContent=d===null?'🧭 魔王':'🧭 '+BOSS[target].name+(Math.abs(d)<13?' 就在附近':d>0?' '+d+' ▶':' ◀ '+-d)}
+ if(!c)return;
  x.save();x.translate(-cam.x,-cam.y);
  for(const k of list()){const at=lair(k);if(Math.abs(at*S-p.x)>900)continue;const a=(at+.5)*S,g=surface(at)*S;Q('#3a2a3a',a-44,g-92,12,92);Q('#3a2a3a',a+32,g-92,12,92);Q('#8a1f3d',a-52,g-108,104,18);disc(a,g-100,7,'#ffd166');x.fillStyle='#fff';x.font='bold 13px system-ui';x.textAlign='center';x.fillText(BOSS[k].name+'的巢穴',a,g-116)}
  for(const s of B){const a=s.x,b=s.y;
