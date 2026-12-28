@@ -1862,7 +1862,9 @@ const near=o=>Math.abs(p.x-o.x)<S*2&&Math.abs(p.y+10-o.y)<S*2;
 function learn(k,name,cost){if(me()[k])return say('你已經學會'+name);if(coins<cost)return say('金幣不夠，需要 '+cost);coins-=cost;me()[k]=1;ui();save();say('學會了'+name+'！')}
 function action(){const G=geo();if(near(G.npc)){if(!me().bu)return['⚔️ 學「鋼意」（50 金幣，可開關的硬化）',()=>learn('bu','鋼意',50)];if(!me().kan)return['👁️ 學「心眼」（80 金幣，閃避並看見敵人）',()=>learn('kan','心眼',80)];return['🗺️ 問阿嵐海盜船在哪',hint]}
  for(const H_ of G.ships)if(near({x:H_.x+8*S,y:H_.y}))return['🧰 打開海盜寶箱',()=>{const m=me(),bx=m.boxes||(m.boxes={}),wait=(bx[H_.k]||0)-Date.now();if(wait>0)return say('寶箱空了，'+Math.ceil(wait/1000)+' 秒後再來');bx[H_.k]=Date.now()+180000;
-  if(Math.random()<.35){const ks=Object.keys(FR).filter(k=>k!=m.fruit);m.fruit=ks[Math.random()*ks.length|0];for(const i of[0,1,2])until['cd'+i]=0;const f=FR[m.fruit];say('吃下了'+f[0]+'！學到 3 個招式，但碰水會受傷')}else{const n=10+(Math.random()*25|0);coins+=n;say('找到 '+n+' 金幣')}ui();save()}]}
+  say(giveFruit());ui();save()}]}
+function giveFruit(){const m=me(),ks=Object.keys(FR).filter(k=>k!=m.fruit);m.fruit=ks[Math.random()*ks.length|0];for(const i of[0,1,2])until['cd'+i]=0;return '吃下了'+FR[m.fruit][0]+'！學到 3 個招式，但碰水會受傷'}
+const chest0=openChest;openChest=function(){const id=inside.i,fresh=t>=(loot[id]||0),hut=inside.hut;chest0();if(mods.sea&&fresh&&!hut&&Math.random()<.15){say('村莊寶箱裡有海魔果！'+giveFruit());save()}};
 let cur=null;btnS.onclick=()=>cur&&cur[1]();
 const step0=step;step=function(){const y0=p&&p.y,press=keys.w&&!p.wk;step0();if(!on())return;const m=me(),G=geo();
  for(const c_ of[...G.cl,...G.ships])if(p.vy>=0&&p.x>c_.x-6&&p.x<c_.x+c_.w+6&&y0+10<=c_.y+2&&p.y+10>=c_.y&&!keys.s){p.y=c_.y-10;p.vy=0;p.g=1;p.jt=0}
@@ -1904,7 +1906,7 @@ $('mods').onclick=modList;
 const back0=backHome;backHome=()=>menuMod=='sea'?seaHome():back0();
 })();
 </script>
-<style>#modBoss{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:52px;z-index:4;padding:4px 9px;font:bold 12px system-ui;border-radius:9px;border:1px solid #ff4d6d;background:#3a1030cc;color:#fff}#bossPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:360px;max-width:90%;max-height:90%;overflow:auto;box-sizing:border-box;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;border-radius:12px;border:2px solid #ff4d6d;background:#1b1436f5}#bossPanel[hidden]{display:none}#bossPanel button{padding:9px 4px;font:13px system-ui;color:#fff;background:#32285c;border:1px solid #5a4a96;border-radius:8px}</style>
+<style>#modBoss{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:52px;z-index:4;padding:4px 9px;font:bold 12px system-ui;border-radius:9px;border:1px solid #ff4d6d;background:#3a1030cc;color:#fff}#modBoss.track{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:22px;border:2px solid #ffd166;background:linear-gradient(90deg,#3a1650ee,#1b1436dd);box-shadow:0 2px 8px #0006;text-align:left}#modBoss i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;font-style:normal;font-size:15px;text-shadow:0 1px 2px #000}#modBoss i b{display:block;transform:scaleX(-1)}#modBoss span{display:block;min-width:76px}#modBoss em{display:block;font-style:normal;font-size:12px;color:#ffd166}#modBoss u{display:block;text-decoration:none;font-size:11px;font-weight:400}#modBoss s{display:block;text-decoration:none;height:3px;margin-top:2px;border-radius:2px;background:#ffffff33}#modBoss s s{margin:0;background:#ffd166}#bossPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:360px;max-width:90%;max-height:90%;overflow:auto;box-sizing:border-box;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;border-radius:12px;border:2px solid #ff4d6d;background:#1b1436f5}#bossPanel[hidden]{display:none}#bossPanel button{padding:9px 4px;font:13px system-ui;color:#fff;background:#32285c;border:1px solid #5a4a96;border-radius:8px}</style>
 <script>
 // ===== 模組專屬魔王 =====
 (()=>{const M={jojo:{k:'count',name:'時之伯爵',w:24,h:46,hp:260,sp:1.6,dmg:1,col:'#ffd166',tip:'會暫停時間再丟飛刀'},sea:{k:'admiral',name:'深海提督',w:34,h:48,hp:300,sp:1.2,dmg:2,col:'#3fb0c9',tip:'船錨、砲雨和海中觸手'}};
@@ -1930,7 +1932,7 @@ let alive=null,world='';
 function wake(){const i=p.x/S|0,near=foes.find(e=>mine(e.k));
  if(world!==wseed){world=wseed;alive=null;for(const k in cool)delete cool[k]}
  if(near)alive=near.k;else if(alive){cool[alive]=t+7200;say(BOSS[alive].name+'將在 2 分鐘後重生');alive=null}
- if(near){if(Math.abs(near.x-p.x)>S*45){foes.splice(foes.indexOf(near),1);B=[];alive=null;cool[near.k]=t+600;say(BOSS[near.k].name+'回巢穴了')}else near.seen=1;return}
+ if(near){if(Math.abs(i-lair(near.k))>30){foes.splice(foes.indexOf(near),1);B=[];alive=null;cool[near.k]=0;say(BOSS[near.k].name+'消失了，回巢穴還會再出現')}else near.seen=1;return}
  for(const k of list()){const at=lair(k);if(Math.abs(at-i)>12||t<(cool[k]||0)||p.y/S>surface(i)+8)continue;const c=BOSS[k];
   foes.push({k,x:(at+.5)*S,y:surface(at)*S-90,vx:0,vy:0,g:0,f:p.x<at*S?-1:1,hp:c.hp,hurt:0,age:0,wait:0,ice:0});B=[];say('你闖進了'+c.name+'的巢穴！');return}}
 const add=(x_,y_,vx,vy,type,o)=>B.push({x:x_,y:y_,vx,vy,type,life:200,...o});
@@ -1970,7 +1972,9 @@ const df=drawFoe;drawFoe=function(e){if(!mine(e.k))return df(e);const X=e.x|0,Y=
  else{q('#14506b',-19,-8,38,32);q('#ffd166',-19,-8,38,4);q('#ffd166',-2,-4,4,26);q('#7fc9b5',-11,-24,22,17);for(let i=0;i<5;i++)q('#3f9a8a',-11+i*5,-9+(i%2)*2,3,11);q('#10202e',-18,-30,36,7);q('#10202e',-10,-38,20,9);q('#fff',-3,-36,6,5);q('#ffe94a',f*3-5,-19,4,3);q('#ffe94a',f*3+3,-19,4,3);q('#10202e',-14,24,11,7);q('#10202e',3,24,11,7)}};
 const draw2=draw;draw=function(){draw2();const c=ok()&&cfg();btnB.hidden=!(c&&$('menu').hidden&&$('inv').hidden);if(btnB.hidden)panel.hidden=true;
  if(tw!==wseed){tw=wseed;target=null}
- if(c){const d=target&&list().includes(target)?lair(target)-(p.x/S|0):null;btnB.textContent=d===null?'🧭 魔王':'🧭 '+BOSS[target].name+(Math.abs(d)<13?' 就在附近':d>0?' '+d+' ▶':' ◀ '+-d)}
+ if(c){const d=target&&list().includes(target)?lair(target)-(p.x/S|0):null;let h='🧭 魔王';
+  if(d!==null){const o=BOSS[target],near=Math.abs(d)<13,all=Math.abs(lair(target)-(W/2|0));h=`<i style="background:${o.col}">${near?'⚔':d>0?'➤':'<b>➤</b>'}</i><span><em>${o.name}</em><u>${near?'就在附近！':(d>0?'往右 ':'往左 ')+Math.abs(d)+' 格'}</u><s><s style="width:${Math.max(4,100-Math.min(100,Math.abs(d)/all*100))|0}%"></s></s></span>`}
+  if(btnB.dataset.h!==h){btnB.dataset.h=h;btnB.innerHTML=h;btnB.className=d===null?'':'track'}}
  if(!c)return;
  x.save();x.translate(-cam.x,-cam.y);
  for(const k of list()){const at=lair(k);if(Math.abs(at*S-p.x)>900)continue;const a=(at+.5)*S,g=surface(at)*S;Q('#3a2a3a',a-44,g-92,12,92);Q('#3a2a3a',a+32,g-92,12,92);Q('#8a1f3d',a-52,g-108,104,18);disc(a,g-100,7,'#ffd166');x.fillStyle='#fff';x.font='bold 13px system-ui';x.textAlign='center';x.fillText(BOSS[k].name+'的巢穴',a,g-116)}
@@ -2006,10 +2010,10 @@ sun:['熔岩大劍','熔岩噴發',9,'#ff7a2a',(a,b)=>Math.abs(a)<300&&Math.abs(
 emperor:['霸王戰斧','裂海一擊',14,'#ff4d6d',(a,b)=>Math.hypot(a,b)<420,28]};
 const me=()=>endg.sea||(endg.sea={}),ready={};let fx=null;
 const mk=(top,fn)=>{const b=document.createElement('button');b.className='wpBtn';b.style.top=top+'px';b.hidden=true;b.onclick=fn;document.body.append(b);return b};
-const use=mk(100,()=>{const w=WP[me().wp];if(!w)return;const[n,sk,cd,col,inR,d]=w,k=me().wp;if(t<ready[k])return say('冷卻中');ready[k]=t+cd*60;fx={t,col};say(n+'・'+sk);
+const use=mk(110,()=>{const w=WP[me().wp];if(!w)return;const[n,sk,cd,col,inR,d]=w,k=me().wp;if(t<ready[k])return say('冷卻中');ready[k]=t+cd*60;fx={t,col};say(n+'・'+sk);
  if(k=='shark')for(let i=0;i<20&&!hit(p.x+p.f*8,p.y);i++)p.x+=p.f*8;
  for(const f of foes.filter(f=>inR(f.x-p.x,f.y-p.y)))hurtFoe(f,d,p.f)});
-const swap=mk(140,()=>{const L=Object.keys(me().wps||{});me().wp=L[(L.indexOf(me().wp)+1)%L.length];say('換成'+WP[me().wp][0]);save()});
+const swap=mk(150,()=>{const L=Object.keys(me().wps||{});me().wp=L[(L.indexOf(me().wp)+1)%L.length];say('換成'+WP[me().wp][0]);save()});
 const hurt1=hurtFoe;hurtFoe=(f,d,dir)=>{const was=foes.includes(f);hurt1(f,d,dir);if(!was||foes.includes(f)||!(DROP[f.k]||WP[f.k])||Math.random()>=.35)return;
  if(mods.jojo&&DROP[f.k]){const id=discOf(SID[f.k]);bag[id]=(bag[id]||0)+1;say('掉落了「'+NAME[id]+'」！到背包選它裝上')}
  else if(mods.sea&&WP[f.k]){(me().wps||(me().wps={}))[f.k]=1;me().wp=f.k;say('掉落了武器「'+WP[f.k][0]+'」！')}ui();save()};
