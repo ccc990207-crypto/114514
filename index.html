@@ -1253,7 +1253,7 @@ function action(){
  if(nearCol(MAGE-3,4))return ['🔮 向法師學魔法',()=>{st='mage';grid=[];hold=0;keys={};$('inv').hidden=false;ui()}];
  const house=houses().find(o=>nearCol(o.i,1.2));if(house)return ['🚪 進屋',()=>{inside={...house,x:-110};keys={}}];
  const d=inDungeon();if(d&&(!d.opened||(!beat[d.boss]&&!bag[ITEM[d.boss]]&&!foes.some(e=>e.k==d.boss)))&&floorOf(d)==5&&Math.abs(p.x-(d.x+3.5)*S)<S*2)return ['📦 開寶箱',()=>{if(!d.done)return say('六層守衛要全部打倒');d.opened=1;const it=ITEM[d.boss];bag[it]++;say('取得 '+NAME[it]+'！在快捷欄點它再召喚');ui()}]}
-function updateSpell(){for(const k of['u','s']){document.querySelector(`[data-k="${k}"]`).style.display=sel?'none':'';if(sel)keys[k]=0}const on=sel==28,b=$('spell'),j=document.querySelector('[data-k="j"]'),a=on?'施法':'攻擊';b.hidden=!on||!$('inv').hidden;if(j.textContent!=a)j.textContent=a;const txt='🔮 '+SP[spell].n+'（'+SP[spell].mp+'）⟳';if(on&&b.textContent!=txt)b.textContent=txt;
+function updateSpell(){for(const k of['u','s']){document.querySelector(`[data-k="${k}"]`).style.display=sel?'none':'';if(sel)keys[k]=0}const on=sel==28,b=$('spell'),j=document.querySelector('[data-k="j"]'),a=on?'施法':'攻擊';b.hidden=!on||!$('inv').hidden;if(j.dataset.a!=a){j.dataset.a=a;j.textContent=a}const txt='🔮 '+SP[spell].n+'（'+SP[spell].mp+'）⟳';if(on&&b.textContent!=txt)b.textContent=txt;
  const m=bag[28]?'　魔力 '+mp:'',e=$('mp');if(e&&e.textContent!=m)e.textContent=m}
 function nextSpell(){spell=known[(known.indexOf(spell)+1)%known.length];say(SP[spell].n+'：'+SP[spell].d);if(known.length<2)say('目前只會魔彈，找到魔法書、帶著魔杖去法師那裡學')}
 $('spell').onclick=nextSpell;
@@ -1913,7 +1913,7 @@ const harm0=harm;harm=(n,from,who,raw)=>{if(!raw&&dodge()){p.inv=60;return say('
 const hit0=arenaHit;arenaHit=d=>{if(arena.inv||arena.state!='fight')return;if(dodge()){arena.inv=30;return say('心眼閃避！')}if(mods.sea&&has('rock'))d=Math.max(1,d-1);if(bu()&&buLv()>1)d=Math.max(1,d-1);hit0(d)};
 const draw0=draw;draw=function(){draw0();btnS.hidden=!(on()&&cur&&$('menu').hidden&&$('inv').hidden);const fr=mods.sea&&started&&!inside&&!realm&&FR[me().fruit];btnF.forEach((b,i)=>{b.hidden=!(fr&&$('menu').hidden&&$('inv').hidden);if(fr){const k='cd'+i;b.textContent=(awk(i)?'★':'')+fr[2+i][0]+(has(k)?' '+Math.ceil((until[k]-t)/60):'');b.style.borderColor=fr[1]}});while(fr&&queue.length&&queue.some(q=>q[0]<=t)){const n=queue.findIndex(q=>q[0]<=t);queue.splice(n,1)[0][1]()}const live=mods.sea&&started&&!inside&&!realm;
  qb.hidden=!(live&&!arena&&FR[me().fruit]&&near(geo().npc)&&$('menu').hidden&&$('inv').hidden);if(qb.hidden)qp.hidden=true;if(live)regen();
- hk.forEach((b,n)=>{const k=n?'kan':'bu';b.hidden=!(live&&me()[k]&&$('menu').hidden&&$('inv').hidden);b.textContent=n?'心眼'+dg:'鋼意';b.style.background=sw[k]?'#6a3fb5':'#241a48'});
+ hk.forEach((b,n)=>{const k=n?'kan':'bu';b.hidden=!(live&&me()[k]&&$('menu').hidden&&$('inv').hidden);const tx=n?'心眼'+dg:'鋼意';if(b.textContent!=tx)b.textContent=tx;b.style.background=sw[k]?'#6a3fb5':'#241a48'});
  if(!on())return;if(cur)btnS.textContent=cur[0];
  const G=geo(),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},txt=(s,a,b)=>{x.font='bold 13px system-ui';x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#1b1436';x.lineWidth=3;x.strokeText(s,a,b);x.fillText(s,a,b)};
  x.save();x.translate(-cam.x,-cam.y);
