@@ -1869,7 +1869,7 @@ qb.onclick=()=>{if(!qp.hidden){qp.hidden=true;return}const d=awd(),f=FR[me().fru
  const item=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=()=>{qp.hidden=true;fn&&fn()};qp.append(b)};
  QS.forEach(([n,desc],i)=>item((d.ok[i]?'★ 已覺醒 ':d.q==i?'▶ '+d.n+'/'+QS[i][3]+' ':'接取 ')+f[2+i][0]+'｜'+n+'：'+desc,d.ok[i]?null:()=>{if(d.q!=i){d.q=i;d.n=0}say('任務：'+desc);save()}));item('關閉');qp.hidden=false};
 function cast(i){const f=FR[me().fruit];if(!f)return;const[name,cd,type,...a]=f[2+i],k='cd'+i;if(has(k))return say('冷卻中，還要 '+Math.ceil((until[k]-t)/60)+' 秒');const up=awk(i);quest('cast',1);until[k]=t+cd*(up?42:60);spark(f[1],up?50:14);DO[type](f[1],...a);
-if(up){AFX.push({i,t,c:f[1],x:p.x,y:p.y,f:p.f});if(i==3){until.fly=type=='f'&&a[0]=='fly'?t+900:until.fly;until.rock=t+300}else blast(150+i*35,4+i*3,f[1])}say(f[0]+'・'+name)}
+if(up){AFX.push({i,t,c:f[1],x:p.x,y:p.y,f:p.f});if(i==3){until.fly=type=='f'&&a[0]=='fly'?t+900:until.fly;until.rock=t+300}else blast(150+i*35,4+i*3,f[1])}say(f[0]+'・'+name);window.vfx&&vfx(name,f[1])}
 const btnF=[0,1,2,3,4].map(i=>{const b=document.createElement('button');b.id='fruitBtn'+i;b.className='fruitBtn';b.hidden=true;b.onclick=()=>cast(i);document.body.append(b);return b});
 // 海盜船：只出現在海洋地形，每個世界位置不同
 const chunk=i=>Math.floor((i-OFF)/160),col=k=>OFF+k*160+40+(roll(k,'shipx')*80|0),hasShip=k=>biome(col(k))==6&&roll(k,'ship')<.75;
@@ -2048,7 +2048,7 @@ sun:['熔岩大劍','熔岩噴發',9,'#ff7a2a',(a,b)=>Math.abs(a)<300&&Math.abs(
 emperor:['霸王戰斧','裂海一擊',14,'#ff4d6d',(a,b)=>Math.hypot(a,b)<420,28]};
 const me=()=>endg.sea||(endg.sea={}),ready={};let fx=null;
 const mk=(top,fn)=>{const b=document.createElement('button');b.className='wpBtn';b.style.top=top+'px';b.hidden=true;b.onclick=fn;document.body.append(b);return b};
-const use=mk(110,()=>{const w=WP[me().wp];if(!w)return;const[n,sk,cd,col,inR,d]=w,k=me().wp;if(t<ready[k])return say('冷卻中');ready[k]=t+cd*60;fx={t,col};say(n+'・'+sk);
+const use=mk(110,()=>{const w=WP[me().wp];if(!w)return;const[n,sk,cd,col,inR,d]=w,k=me().wp;if(t<ready[k])return say('冷卻中');ready[k]=t+cd*60;fx={t,col};say(n+'・'+sk);window.vfx&&vfx(sk,col);
  if(k=='shark')for(let i=0;i<20&&!hit(p.x+p.f*8,p.y);i++)p.x+=p.f*8;
  for(const f of foes.filter(f=>inR(f.x-p.x,f.y-p.y)))hurtFoe(f,d,p.f)});
 const swap=mk(150,()=>{const L=Object.keys(me().wps||{});me().wp=L[(L.indexOf(me().wp)+1)%L.length];say('換成'+WP[me().wp][0]);save()});
@@ -2129,6 +2129,104 @@ const ds0=drawStand;drawStand=function(a,b_,f,id=stand){if(!(id==stand&&on()))re
  disc(u+f*2,v-12,2.6,'#fff');disc(u+f*2,v-12,1.3,'#ff2a5a');
  if(id=='gold'){x.fillStyle='#fff3b0';x.fillRect(u-1.5,top-24,3,12);tri('#fff3b0',u-6,top-20,u,top-31,u+6,top-20)}
  x.restore();x.restore()};
+})();
+</script>
+<script>
+// ===== 招式專屬特效：照招式名稱決定畫什麼、怎麼動 =====
+(()=>{const L=[],later=[];
+const R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},P=(c,...v)=>{x.fillStyle=c;x.beginPath();x.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)x.lineTo(v[i],v[i+1]);x.fill()},O=(c,a,b,r,w=3)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.arc(a,b,Math.abs(r),0,7);x.stroke()},Ln=(c,w,...v)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)x.lineTo(v[i],v[i+1]);x.stroke()};
+// 圖形（以 0,0 為中心）
+const I={
+roller(){R('#e8b21e',-44,-52,66,30);R('#c98f10',-40,-70,30,20);R('#9fdcff',-36,-66,20,14);R('#333',-6,-66,5,14);disc(32,-22,23,'#8b93a3');disc(32,-22,9,'#4a5060');disc(-30,-14,15,'#222');disc(-30,-14,6,'#999')},
+fist(c){disc(0,0,10,c);R(c,-16,-6,10,12);for(let i=0;i<4;i++)R('#fff',4,-8+i*4,7,2)},
+knife(){P('#eef4ff',-4,-3,14,0,-4,3);R('#8a5a34',-13,-3,9,6)},
+needle(c){Ln(c,4,-22,0,16,0);P('#fff',14,-5,26,0,14,5)},
+sword(c){R('#eef4ff',-6,-3,30,6);P('#eef4ff',24,-3,32,0,24,3);R(c,-9,-9,4,18);R('#6b4630',-17,-2,8,4)},
+claw(c){for(const d of[-8,0,8])Ln(c,4,-10,d-10,12,d+10)},
+pincer(c){P(c,-12,-4,14,-18,8,-4);P(c,-12,4,14,18,8,4);disc(-14,0,7,c)},
+flame(){P('#ff5a1e',-10,8,0,-18,10,8);P('#ffc02e',-6,8,1,-8,7,8);disc(0,6,8,'#ff8a1e')},
+cross(c){R(c,-4,-18,8,36);R(c,-12,-8,24,8)},
+ice(){P('#a8ecff',-9,8,0,-22,9,8);P('#fff',-3,8,0,-16,3,8)},
+snow(){for(let i=0;i<3;i++){const g=i*1.047;Ln('#fff',2,-Math.cos(g)*9,-Math.sin(g)*9,Math.cos(g)*9,Math.sin(g)*9)}},
+rock(){P('#8a7458',-13,4,-8,-11,5,-13,14,-2,8,11,-6,12);R('#b9a282',-6,-7,7,4)},
+meteor(c){for(let i=1;i<5;i++)disc(-i*6,-i*9,10-i*2,c);disc(0,0,12,'#7a5a48');disc(-3,-3,4,'#b08a70')},
+gem(c){P(c,0,-10,8,0,0,10,-8,0);P('#ffffffaa',0,-10,3,0,0,2,-3,0)},
+drop(c){disc(0,3,8,c);P(c,-7,0,0,-14,7,0);disc(-3,1,2,'#fff')},
+bubble(){O('#bfe8ff',0,0,13,2);disc(-4,-4,3,'#fff')},
+whale(c){disc(0,0,30,c);disc(24,2,22,c);P(c,-22,0,-52,-22,-42,0,-52,18);disc(34,-4,3,'#111');R('#e8f8ff',6,14,34,5)},
+heart(){disc(-5,-3,6,'#ff5a7a');disc(5,-3,6,'#ff5a7a');P('#ff5a7a',-11,-1,11,-1,0,13)},
+plus(){R('#6ee07a',-3,-10,6,20);R('#6ee07a',-10,-3,20,6)},
+vine(){Ln('#3fa85a',6,0,14,-7,0,6,-14,-2,-28);for(let i=0;i<3;i++)P('#7ee08a',0,4-i*13,12,-i*13,3,-5-i*13)},
+frog(){disc(0,3,13,'#5cc04a');disc(-7,-9,6,'#5cc04a');disc(7,-9,6,'#5cc04a');disc(-7,-9,2,'#111');disc(7,-9,2,'#111');R('#2d6b22',-7,6,14,2)},
+bomb(){disc(0,2,12,'#22222c');R('#888',-3,-13,6,4);Ln('#c9a06a',2,0,-12,7,-19);disc(8,-20,3,'#ffd13b')},
+cat(){disc(0,4,11,'#f0a860');P('#f0a860',-11,0,-8,-14,-2,-5);P('#f0a860',11,0,8,-14,2,-5);R('#111',-6,1,3,4);R('#111',3,1,3,4)},
+clock(c){disc(0,0,15,'#f4ecd0');O(c,0,0,15);Ln('#222',2,0,0,0,-11);Ln('#222',2,0,0,Math.cos(t/3)*8,Math.sin(t/3)*8)},
+grave(){R('#8a8f9e',-11,-12,22,26);disc(0,-12,11,'#8a8f9e');R('#555',-2,-14,4,18);R('#555',-7,-9,14,4)},
+armor(){R('#cfd6e4',-9,-10,18,18);R('#8b93a3',-9,-2,18,3);R('#cfd6e4',-15,-10,6,8);R('#cfd6e4',9,-10,6,8)},
+shield(c){P(c,-13,-13,13,-13,11,3,0,15,-11,3);R('#fff',-2,-9,4,18)},
+hex(c){for(let i=0;i<6;i++){const g=i*1.047,n=g+1.047;Ln(c,3,Math.cos(g)*16,Math.sin(g)*16,Math.cos(n)*16,Math.sin(n)*16)}},
+bolt(){P('#ffe93a',2,-22,-10,3,-1,3,-6,22,11,-5,2,-5,8,-22)},
+net(c){for(let i=-2;i<=2;i++){Ln(c,2,i*10,-24,i*10,24);Ln(c,2,-24,i*10,24,i*10)}},
+thread(c){Ln(c,2,-26,-14,-6,8,8,-10,26,12);for(const d of[-26,26])disc(d,d<0?-14:12,3,'#fff')},
+doll(c){disc(0,-8,7,'#f1d3bd');P(c,-9,12,0,-2,9,12);R('#111',-4,-9,2,3);R('#111',2,-9,2,3);Ln('#fff',1,0,-15,0,-34)},
+tentacle(c){for(let i=0;i<6;i++)disc(Math.sin(i+t/4)*5,14-i*7,9-i,c)},
+mirror(){P('#e4f8ff',-9,-14,11,-7,6,14,-12,7);Ln('#fff',2,-5,-7,4,6)},
+note(c){disc(-5,8,6,c);R(c,-1,-14,3,22);P(c,2,-14,12,-9,2,-5)},
+sand(){for(let i=0;i<9;i++)disc(((i*13)%27)-13,((i*7)%19)-9,3,i%2?'#e8c478':'#b9925a')},
+hourglass(){P('#e8c478',-11,-15,11,-15,0,0);P('#e8c478',-11,15,11,15,0,0);R('#6b4630',-13,-18,26,4);R('#6b4630',-13,15,26,4)},
+star(c){const v=[];for(let i=0;i<10;i++){const g=i*.628-1.57,r=i%2?5:13;v.push(Math.cos(g)*r,Math.sin(g)*r)}P(c,...v)},
+skull(){disc(0,-2,11,'#cfeee0');R('#cfeee0',-6,6,12,7);disc(-4,-2,3,'#123');disc(4,-2,3,'#123')},
+hole(c){disc(0,0,24,'#0c0616');for(let i=0;i<3;i++){x.strokeStyle=c;x.lineWidth=3;x.beginPath();x.arc(0,0,30+i*7,t/6+i*2,t/6+i*2+3.6);x.stroke()}},
+wind(c){x.strokeStyle=c;x.lineWidth=3;x.beginPath();x.arc(0,0,15,-1.3,1.3);x.stroke();x.beginPath();x.arc(-9,0,15,-1,1);x.stroke()},
+wave(c){P(c,-24,14,-20,-6,-4,-18,10,-10,4,-6,14,2,24,14);disc(-4,-17,5,'#fff');disc(10,-9,4,'#fff')},
+skullfog(c){for(let i=0;i<6;i++)disc(((i*17)%31)-15,((i*11)%23)-11,9,c)},
+ball(c){disc(0,0,10,c);disc(-3,-3,3,'#fff')},
+shadow(){disc(0,-10,8,'#2a1544cc');P('#2a1544cc',-10,16,0,-6,10,16);R('#c58bff',-4,-12,3,3);R('#c58bff',2,-12,3,3)},
+road(c){Ln(c,3,-20,-8,8,-8);Ln(c,3,-26,0,14,0);Ln(c,3,-20,8,8,8)}};
+// 名稱規則：[關鍵字, 圖形, 動作, 數量]
+const RULE=[['壓路','roller','roller',1],['時.*停|時間暫停','clock','orbit',8],['刪除時間|時間跳躍','clock','dash',5],['敗者食塵','clock','burst',6],['墓誌銘','grave','rise',3],
+['飛刀|千刃','knife','shoot',9],['百劍|突刺連擊','sword','rush',12],['劍刃','sword','shoot',5],['銀光','sword','dash',5],['脫下盔甲','armor','burst',8],
+['拳|歐拉|無駄|嘟啦','fist','rush',14],['手刀','claw','rush',5],['斷頭|烈爪','claw','big',1],['冰鉗夾','pincer','big',1],['指刺|穿心(?!絲)|砂槍|冰槍','needle','beam',1],['穿心絲|絲線','thread','beam',1],
+['冰山','ice','fall',1],['冰柱','ice','rise',9],['寒霜|暴風雪|絕對零度|急凍','snow','burst',22],['冰甲','ice','orbit',8],['冰滑','snow','dash',7],
+['火蜂','flame','shoot',7],['十字','cross','burst',8],['火龍柱','flame','pillar',10],['流星火雨|火海','flame','fall',14],['炎帝隕石','meteor','fall',1],['生命之炎','flame','heal',8],['爆發|爆炎|火焰|烈焰|噴焰|熔岩','flame','burst',14],['紅色束縛','thread','orbit',8],
+['流星拳','fist','fall',12],['流星|隕石','meteor','fall',8],['星光|星突','star','dash',8],['修復|重組','rock','gather',12],['地裂','rock','rise',9],['巨岩拳','fist','big',1],['岩|巨石|碎片','rock','fall',8],['水晶|綠寶石傘','gem','burst',16],['綠寶石|半徑','gem','shoot',9],['結界','hex','orbit',8],['觸手','tentacle','rise',5],
+['金蛙','frog','burst',6],['賦予生命|藤蔓|藤鞭|纏根|巨樹','vine','rise',7],['貓','cat','shoot',5],['空氣炸彈','bubble','shoot',1],['引爆|大爆炸','bomb','big',1],
+['治療|治癒','plus','heal',10],['血色|吸血','heart','heal',8],['回砂','hourglass','heal',6],
+['雷龍','bolt','rush',12],['落雷|萬雷|雷鳴','bolt','fall',9],['雷網','net','big',1],['電|雷','bolt','dash',7],
+['斥力|龍捲|反轉','wind','spiral',16],['疾風|風刃|真空','wind','shoot',5],['沖天|浮空','wind','rise',7],['御風','wind','dash',7],
+['鯨落','whale','fall',1],['巨浪','wave','shoot',4],['潮汐','drop','heal',10],['浮游','bubble','orbit',7],['水彈','drop','shoot',3],
+['獅吼','ball','ring',1],['重低音|音爆|音速','note','burst',10],['纏縛|束縛','thread','orbit',8],['人偶','doll','rise',6],
+['分身|影分','shadow','orbit',5],['萬花鏡|萬鏡|碎鏡','mirror','burst',14],['鏡','mirror','orbit',6],['無敵|岩甲','shield','orbit',6],
+['流沙','sand','rise',9],['沙塵|砂','sand','spiral',18],['瞬移|影襲|影翼|暗影','shadow','dash',6],
+['黑洞|引力|磁吸','hole','big',1],['重壓|重力','ball','fall',7],['磁暴|鐵雨|磁','needle','fall',12],
+['龍息|毒霧|瘴','skullfog','spiral',9],['毒牙','claw','big',1],['毒龍','skullfog','dash',5],
+['光束','star','beam',1],['閃光|光','star','burst',16],['.','ball','burst',10]];
+window.vfx=(name,c)=>{const r=RULE.find(r=>new RegExp(r[0]).test(name));if(!r)return;const e=typeof target=='function'&&target(420);
+ L.push({s:r[1],m:r[2],n:r[3],c:c||'#ffd166',t,x:p.x,y:p.y,f:p.f||1,tx:e?e.x:p.x+p.f*100,ty:e?e.y:p.y})};
+const at=(s,a,b,c,k=1,rot=0,f=1)=>{x.save();x.translate(a,b);x.scale(f*k,k);x.rotate(rot);I[s](c);x.restore()};
+const fx0=drawStandFx;drawStandFx=function(){fx0();
+ for(let i=later.length;i--;)if(t>=later[i].at)later.splice(i,1)[0].fn();
+ for(let n=L.length;n--;){const e=L[n],a=t-e.t,M=e.m=='roller'?70:48;if(a<0||a>M){L.splice(n,1);continue}const k=a/M,{s,c,f}=e;x.save();x.globalAlpha=Math.min(1,(M-a)/12);
+  for(let i=0;i<e.n;i++){const g=i*6.283/e.n,d=a-i*2;
+   if(e.m=='roller'){const fall=Math.min(1,a/24),Y=e.ty+12-(1-fall*fall)*300;at(s,e.tx,Y,c,1.5,0,f);if(a>24){O('#fff',e.tx,e.ty+8,(a-24)*6,4);for(let j=-4;j<=4;j++)disc(e.tx+j*(16+(a-24)),e.ty+10-(j&1)*6,Math.max(1,11-(a-24)/4),'#c9b79c')}}
+   else if(e.m=='burst'){const r=16+k*170;at(s,e.x+Math.cos(g)*r,e.y+Math.sin(g)*r,c,1,g)}
+   else if(e.m=='orbit'){const r=44+Math.sin(a/6)*6;at(s,e.x+Math.cos(g+a/9)*r,e.y-6+Math.sin(g+a/9)*r,c,s=='thread'?.6:.9)}
+   else if(e.m=='spiral'){const r=20+k*110+i*3;at(s,e.x+Math.cos(g+a/4)*r,e.y-k*50+Math.sin(g+a/4)*r*.45,c,.9,g)}
+   else if(e.m=='shoot'&&d>0)at(s,e.x+f*d*10,e.y-6+((i%5)-2)*(6+d*.7),c,s=='wave'||e.n==1?1.6:1,0,f)
+   else if(e.m=='rush'&&d>0&&d<14)at(s,e.x+f*(20+d*4+(i%3)*14),e.y-28+((i*17)%40),c,1.1,0,f)
+   else if(e.m=='fall'&&d>0){const big=e.n==1,X=e.tx+(big?0:((i*53)%260)-130),Y=e.ty-240+Math.min(240,d*(big?8:13));at(s,X,Y,c,big?2.6:1,s=='needle'?1.57:0);if(Y>=e.ty)O(c,X,e.ty+6,(d%14)*(big?6:2),2)}
+   else if(e.m=='rise'){const X=e.tx+(i-(e.n-1)/2)*30,h=Math.min(1,a/(10+(i%4)*4));at(s,X,e.ty+22-h*24,c,1.3*h)}
+   else if(e.m=='pillar')at(s,e.tx+Math.sin(a/3+i)*9,e.ty+8-i*24*Math.min(1,a/16),c,1.8)
+   else if(e.m=='dash'&&d>0)at(s,e.x+f*(d*7-i*4),e.y+Math.sin(i*2)*12,c,1,0,f)
+   else if(e.m=='heal'){const h=(a*2+i*19)%90;at(s,p.x+Math.sin(i*2.4+a/9)*30,p.y+20-h,c,.8)}
+   else if(e.m=='gather'){const r=150*(1-Math.min(1,k*1.4))+14;at(s,e.x+Math.cos(g)*r,e.y+Math.sin(g)*r,c,.9,g+a/5)}
+   else if(e.m=='beam'){const len=Math.min(1,a/10)*230;Ln(c,9,e.x,e.y-6,e.x+f*len,e.y-6);Ln('#fff',3,e.x,e.y-6,e.x+f*len,e.y-6);at(s,e.x+f*len,e.y-6,c,1.5,0,f)}
+   else if(e.m=='big'){const grow=Math.min(1,a/14);at(s,e.tx,e.ty-10,c,(s=='claw'||s=='pincer'?3:2.6)*grow,0,f);if(a>14){O(c,e.tx,e.ty,(a-14)*5,5);if(s=='bomb')for(let j=0;j<10;j++)at('flame',e.tx+Math.cos(j*.63)*(a-14)*4,e.ty+Math.sin(j*.63)*(a-14)*4,c,1)}}
+   else if(e.m=='ring'){for(let j=0;j<4;j++)O(c,e.x,e.y,(a*7+j*28)%260,6);at('claw',e.x+f*40,e.y,c,2)}}
+  x.restore()}};
+const use1=useSkill0;useSkill0=function(n){const before=cds[n],s=active();use1(n);if(s&&!(before>0)&&cds[n]>0)vfx(s.sk[n][0],LOOK[stand]?.[0])};
+// 壓路重擊：等壓路機砸到地面才造成傷害
+const road=STANDS.world?.sk.find(a=>a[0]=='壓路重擊');if(road)road[3]=()=>{const e=target(420),X=e?e.x:p.x+p.f*100,Y=e?e.y:p.y;later.push({at:t+24,fn:()=>blast(X,Y,18,120)})};
 })();
 </script>
 </body></html>
