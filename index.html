@@ -1882,7 +1882,7 @@ fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:tr
 <script>
 // ===== 大航海模組：天空島、雲梯、海盜船 =====
 (()=>{const btnS=document.createElement('button');btnS.id='seaBtn';btnS.hidden=true;document.body.append(btnS);
-const on=()=>mods.sea&&started&&!arena&&!inside&&!realm,me=()=>endg.sea||(endg.sea={});
+const geoR=()=>realm?{cl:[],ships:[],isle:{x:-1e7,y:0,w:0},npc:{x:-1e7,y:0}}:geo(),on=()=>mods.sea&&started&&!arena&&!inside,me=()=>endg.sea||(endg.sea={});
 const until={};const has=k=>(until[k]||0)>t;
 const flash=(col,r)=>{me().fx={col,r,t}};
 function blast(r,d,col){flash(col,r);if(arena){if(arena.state=='fight'&&Math.abs(arena.x-arena.B.x)<r+80)arenaDamage(d*8);return}for(const f of foes.filter(e=>Math.hypot(e.x-p.x,e.y-p.y)<r))hurtFoe(f,d,p.f)}
@@ -1953,7 +1953,7 @@ function geo(){const si=(W/2|0)-24,gy=top_[si]*S,cl=[];for(let n=1;n<=6;n++)cl.p
  const k0=chunk(p.x/S|0),ships=[k0-1,k0,k0+1].filter(hasShip).map(shipAt);return{cl,isle,ships,npc:{x:isle.x+5*S,y:isle.y}}}
 const near=o=>Math.abs(p.x-o.x)<S*2&&Math.abs(p.y+10-o.y)<S*2;
 function learn(k,name,cost){if(me()[k])return say('你已經學會'+name);if(coins<cost)return say('金幣不夠，需要 '+cost);coins-=cost;me()[k]=1;ui();save();say('學會了'+name+'！')}
-function action(){const G=geo(),hf=heldFruit();if(hf)return['🍇 吃下'+FR[hf][0]+(me().fruit?'（取代'+FR[me().fruit][0]+'）':''),()=>eat(hf)];if(near(G.npc)){if(!me().bu)return['⚔️ 學「鋼意」（50 金幣，可開關的硬化）',()=>learn('bu','鋼意',50)];if(!me().kan)return['👁️ 學「心眼」（80 金幣，閃避並看見敵人）',()=>learn('kan','心眼',80)];return['🗺️ 問阿嵐海盜船在哪',hint]}
+function action(){const G=geoR(),hf=heldFruit();if(hf)return['🍇 吃下'+FR[hf][0]+(me().fruit?'（取代'+FR[me().fruit][0]+'）':''),()=>eat(hf)];if(near(G.npc)){if(!me().bu)return['⚔️ 學「鋼意」（50 金幣，可開關的硬化）',()=>learn('bu','鋼意',50)];if(!me().kan)return['👁️ 學「心眼」（80 金幣，閃避並看見敵人）',()=>learn('kan','心眼',80)];return['🗺️ 問阿嵐海盜船在哪',hint]}
  for(const H_ of G.ships)if(near({x:H_.x+8*S,y:H_.y}))return['🧰 打開海盜寶箱',()=>{const m=me(),bx=m.boxes||(m.boxes={}),wait=(bx[H_.k]||0)-Date.now();if(wait>0)return say('寶箱空了，'+Math.ceil(wait/1000)+' 秒後再來');bx[H_.k]=Date.now()+180000;
   say(giveFruit());ui();save()}]}
 // 果實物品：13×13 圖示，各有自己的顏色和花紋
@@ -1965,7 +1965,7 @@ function eat(k){const id=FID(k);if(!(bag[id]>0))return;if(me().fruit==k)return s
 function giveFruit(){const ks=FKEY.filter(k=>k!=me().fruit&&!(bag[FID(k)]>0)),k=ks.length?ks[Math.random()*ks.length|0]:FKEY[Math.random()*FKEY.length|0];bag[FID(k)]=(bag[FID(k)]||0)+1;return '獲得「'+NAME[FID(k)]+'」！拿在手上再按「吃下」'}
 const chest0=openChest;openChest=function(){const id=inside.i,fresh=t>=(loot[id]||0),hut=inside.hut;chest0();if(mods.sea&&fresh&&!hut&&Math.random()<.15){say('村莊寶箱裡有海魔果！'+giveFruit());save()}};
 let walked=null,wsum=0,cur=null;btnS.onclick=()=>cur&&cur[1]();
-const step0=step;step=function(){const y0=p&&p.y,press=keys.w&&!p.wk;step0();if(!on())return;const m=me(),G=geo();
+const step0=step;step=function(){const y0=p&&p.y,press=keys.w&&!p.wk;step0();if(!on())return;const m=me(),G=geoR();
  for(const c_ of[...G.cl,...G.ships])if(p.vy>=0&&p.x>c_.x-6&&p.x<c_.x+c_.w+6&&y0+10<=c_.y+2&&p.y+10>=c_.y&&!keys.s){p.y=c_.y-10;p.vy=0;p.g=1;p.jt=0}
  if(walked!==null){const d=Math.abs(p.x-walked);if(d<S)wsum+=d/S;if(wsum>=1){quest('walk',wsum|0);wsum%=1}}walked=p.x;
  if(t%30==0&&G.ships.some(H_=>p.x>H_.x&&p.x<H_.x+H_.w&&Math.abs(p.y+10-H_.y)<6))quest('ship',1);
@@ -1985,11 +1985,11 @@ const boss0=arenaDamage;arenaDamage=d=>boss0(Math.round((bu()?d*2:d)*(mods.sea&&
 const dodge=()=>{if(!(mods.sea&&me().kan&&sw.kan&&dg>=1))return false;dg--;const m=me();m.kx=(m.kx||0)+1;if(m.kx%10==0&&m.kx<=60)say('心眼熟練！閃避次數上限 '+dgMax());return true};
 const harm0=harm;harm=(n,from,who,raw)=>{if(!raw&&dodge()){p.inv=60;return say('心眼閃避！')}if(!raw&&mods.sea&&has('rock'))n=Math.max(0,n-1);if(!raw&&bu()&&buLv()>1&&n>1)n--;return harm0(n,from,who,raw)};
 const hit0=arenaHit;arenaHit=d=>{if(arena.inv||arena.state!='fight')return;if(dodge()){arena.inv=30;return say('心眼閃避！')}if(mods.sea&&has('rock'))d=Math.max(1,d-1);if(bu()&&buLv()>1)d=Math.max(1,d-1);hit0(d)};
-const draw0=draw;draw=function(){draw0();btnS.hidden=!(on()&&cur&&$('menu').hidden&&$('inv').hidden);const fr=mods.sea&&started&&!inside&&!realm&&FR[me().fruit];btnF.forEach((b,i)=>{b.hidden=!(fr&&$('menu').hidden&&$('inv').hidden);if(fr){const k='cd'+i;b.textContent=(awk(i)?'★':'')+fr[2+i][0]+(has(k)?' '+Math.ceil((until[k]-t)/60):'');b.style.borderColor=fr[1]}});while(fr&&queue.length&&queue.some(q=>q[0]<=t)){const n=queue.findIndex(q=>q[0]<=t);queue.splice(n,1)[0][1]()}const live=mods.sea&&started&&!inside&&!realm;
- qb.hidden=!(live&&!arena&&FR[me().fruit]&&near(geo().npc)&&$('menu').hidden&&$('inv').hidden);if(qb.hidden)qp.hidden=true;if(live)regen();
+const draw0=draw;draw=function(){draw0();btnS.hidden=!(on()&&cur&&$('menu').hidden&&$('inv').hidden);const fr=mods.sea&&started&&!inside&&FR[me().fruit];btnF.forEach((b,i)=>{b.hidden=!(fr&&$('menu').hidden&&$('inv').hidden);if(fr){const k='cd'+i;b.textContent=(awk(i)?'★':'')+fr[2+i][0]+(has(k)?' '+Math.ceil((until[k]-t)/60):'');b.style.borderColor=fr[1]}});while(fr&&queue.length&&queue.some(q=>q[0]<=t)){const n=queue.findIndex(q=>q[0]<=t);queue.splice(n,1)[0][1]()}const live=mods.sea&&started&&!inside;
+ qb.hidden=!(live&&!arena&&FR[me().fruit]&&!realm&&near(geo().npc)&&$('menu').hidden&&$('inv').hidden);if(qb.hidden)qp.hidden=true;if(live)regen();
  hk.forEach((b,n)=>{const k=n?'kan':'bu';b.hidden=!(live&&me()[k]&&$('menu').hidden&&$('inv').hidden);b.textContent=n?'心眼'+dg:'鋼意';b.style.background=sw[k]?'#6a3fb5':'#241a48'});
  if(!on())return;if(cur)btnS.textContent=cur[0];
- const G=geo(),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},txt=(s,a,b)=>{x.font='bold 13px system-ui';x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#1b1436';x.lineWidth=3;x.strokeText(s,a,b);x.fillText(s,a,b)};
+ const G=geoR(),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},txt=(s,a,b)=>{x.font='bold 13px system-ui';x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#1b1436';x.lineWidth=3;x.strokeText(s,a,b);x.fillText(s,a,b)};
  x.save();x.translate(-cam.x,-cam.y);
  for(const c_ of G.cl)for(let a=10;a<c_.w;a+=18){disc(c_.x+a,c_.y+12,13,'#dbe9ff');disc(c_.x+a,c_.y+9,9,'#fff')}
  const I=G.isle;for(const a of[2,13,16]){R(I.x+a*S,I.y-34,6,34,'#8a5a34');disc(I.x+a*S+3,I.y-40,17,'#57c785')}R(I.x+7*S,I.y-44,70,44,'#f3e3c3');R(I.x+7*S-8,I.y-56,86,14,'#e8836b');R(I.x+7*S+28,I.y-24,14,24,'#6b4630');txt('天空島',I.x+I.w/2,I.y-76);
@@ -2142,7 +2142,7 @@ for(const k in WP){const[id,n,atk,col]=WP[k];IDS[id]=k;NAME[id]=n;ATK[id]=atk;JI
 // 在手上畫大一點，攻擊時往前揮
 heldWeapon=(id,swing)=>{if(!IDS[id])return false;if(swing)x.rotate(1);x.imageSmoothingEnabled=false;x.drawImage(TX[id],-8,-24,30,30);return true};
 const held=()=>IDS[sel]&&bag[sel]>0?WP[IDS[sel]]:null;
-const mk=(top,n)=>{const b=document.createElement('button');b.className='wpBtn';b.style.top=top+'px';b.hidden=true;b.onclick=()=>{const w=held();if(!w)return;const[name,cd,run]=w[4][n],k=w[0]+':'+n;if(t<ready[k])return say('冷卻中');const had=mag.length;if(run()===false)return;for(const o of mag.slice(had)){o.wp=w[0];o.big=1}window.wfxSkill&&wfxSkill(w[0],n);ready[k]=t+cd*60;cool=14;say(w[1]+'・'+name)};document.body.append(b);return b};
+const mk=(top,n)=>{const b=document.createElement('button');b.className='wpBtn';b.style.top=top+'px';b.hidden=true;b.onclick=()=>{const go=()=>{const w=held();if(!w)return;const[name,cd,run]=w[4][n],k=w[0]+':'+n;if(t<ready[k])return say('冷卻中');const had=mag.length;if(run()===false)return;for(const o of mag.slice(had)){o.wp=w[0];o.big=1}window.wfxSkill&&wfxSkill(w[0],n);ready[k]=t+cd*60;cool=14;say(w[1]+'・'+name)};if(!arena)return go();if(arena.state!='fight')return say('開打後才能用技能');inArena(go)};document.body.append(b);return b};
 const skill=[mk(110,0),mk(150,1)];
 const hurt1=hurtFoe;hurtFoe=(f,d,dir)=>{const was=foes.includes(f);hurt1(f,d,dir);if(!was||foes.includes(f)||!(DROP[f.k]||WP[f.k])||Math.random()>=.35)return;
  if(mods.jojo&&DROP[f.k]){const id=discOf(SID[f.k]);bag[id]=(bag[id]||0)+1;say('掉落了「'+NAME[id]+'」！到背包選它裝上')}
@@ -2150,7 +2150,7 @@ const hurt1=hurtFoe;hurtFoe=(f,d,dir)=>{const was=foes.includes(f);hurt1(f,d,dir
 const draw3=draw;draw=function(){draw3();
  // 舊存檔已經打到的武器，補成背包物品
  if(started&&me().wps){for(const k in me().wps)if(WP[k])bag[WP[k][0]]=Math.max(1,bag[WP[k][0]]||0);delete me().wps;delete me().wp;ui();save()}
- const w=started&&!arena&&!inside&&!realm&&held(),hide=!(w&&$('menu').hidden&&$('inv').hidden);skill.forEach((b,n)=>{b.hidden=hide;if(hide)return;const[name,cd]=w[4][n],left=(ready[w[0]+':'+n]||0)-t,txt='🗡️ '+name+(left>0?' '+Math.ceil(left/60):'');if(b.textContent!=txt)b.textContent=txt});if(!w)return;
+ const w=started&&!inside&&held(),hide=!(w&&$('menu').hidden&&$('inv').hidden);skill.forEach((b,n)=>{b.hidden=hide;if(hide)return;const[name,cd]=w[4][n],left=(ready[w[0]+':'+n]||0)-t,txt='🗡️ '+name+(left>0?' '+Math.ceil(left/60):'');if(b.textContent!=txt)b.textContent=txt});if(!w)return;
  if(fx&&t>=fx.t&&t-fx.t<14){x.save();x.translate(p.x-cam.x,p.y-cam.y);x.strokeStyle=fx.col;x.lineWidth=8;x.beginPath();x.arc(0,0,30+(t-fx.t)*9,p.f>0?-1.2:1.94,p.f>0?1.2:4.34);x.stroke();x.restore()}};
 })();
 </script>
